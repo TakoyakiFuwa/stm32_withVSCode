@@ -77,6 +77,8 @@
 /*  线程控制相关  */
 extern int8_t signtask_test;
 extern int8_t sign_run;
+extern int8_t sign_belt1_state;
+extern int8_t sign_belt2_state;
 
 
 #endif
