@@ -14,7 +14,7 @@
 #include "Uinput.h"
 
 /**
-  * @brief  运行线程
+  * @brief  指示灯(Heart)线程
   */
 void Task_Run(void* pvParameters)
 {
@@ -63,6 +63,10 @@ void Task_Test(void* pvParameters)
     {
         //延时1s
         vTaskDelay(pdMS_TO_TICKS(300));
+        if(signtask_test!=1)
+        {
+            continue;
+        }
         if(sign_start==1)
         {
             U_Printf("收到START信号 \r\n");
@@ -71,14 +75,14 @@ void Task_Test(void* pvParameters)
         {
             U_Printf("收到STOP信号 \r\n");
         }
-        if(sign_sen1_b1==1){U_Printf("信号: 传送带1_传感器1 \r\n");}
-        if(sign_sen2_b1==1){U_Printf("信号: 传送带1_传感器2 \r\n");}
-        if(sign_sen3_b1==1){U_Printf("信号: 传送带1_传感器3 \r\n");}
-        if(sign_sen4_b1==1){U_Printf("信号: 传送带1_传感器4 \r\n");}
-        if(sign_sen1_b2==1){U_Printf("信号: 传送带2_传感器1 \r\n");}
-        if(sign_sen2_b2==1){U_Printf("信号: 传送带2_传感器2 \r\n");}
-        if(sign_sen3_b2==1){U_Printf("信号: 传送带2_传感器3 \r\n");}
-        if(sign_sen4_b2==1){U_Printf("信号: 传送带2_传感器4 \r\n");}
+        if(sign_b1_sen1==1){U_Printf("信号: 传送带1_传感器1 \r\n");}
+        if(sign_b1_sen2==1){U_Printf("信号: 传送带1_传感器2 \r\n");}
+        if(sign_b1_sen3==1){U_Printf("信号: 传送带1_传感器3 \r\n");}
+        if(sign_b1_sen4==1){U_Printf("信号: 传送带1_传感器4 \r\n");}
+        if(sign_b2_sen1==1){U_Printf("信号: 传送带2_传感器1 \r\n");}
+        if(sign_b2_sen2==1){U_Printf("信号: 传送带2_传感器2 \r\n");}
+        if(sign_b2_sen3==1){U_Printf("信号: 传送带2_传感器3 \r\n");}
+        if(sign_b2_sen4==1){U_Printf("信号: 传送带2_传感器4 \r\n");}
         if(sign_fault==1){U_Printf("信号：fault \r\n");}
     }
 }

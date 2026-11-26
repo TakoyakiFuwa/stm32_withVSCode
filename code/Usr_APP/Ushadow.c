@@ -31,13 +31,13 @@ void USR_Init(void)
 void Start_Task(void* pvParameters)
 {
     //指示灯，用于闪烁
-    xTaskCreate(Task_Run,"Task_RUN",32,NULL,tskIDLE_PRIORITY+2,NULL);
+    xTaskCreate(Task_Run,"Task_RUN",16,NULL,tskIDLE_PRIORITY+2,NULL);
     //监听串口收到的指令
     xTaskCreate(Task_Cmd,"Cmd",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //用于测试的线程
     xTaskCreate(Task_Test,"Test",64,NULL,tskIDLE_PRIORITY+2,NULL);
     //信号输入
-    xTaskCreate(Task_Input,"Input",64,NULL,tskIDLE_PRIORITY+3,NULL);
+    xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+3,NULL);
     //监听从CAN收到的指令
 //   xTaskCreate(Task_CAN,"CAN",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //每UD_DELAY_CAN_MOTOR_INFOR毫秒通过CAN发送自身电机状态
@@ -65,16 +65,36 @@ void Task_Cmd(void* pvParameters)
         {
             U_Printf("测试TEST \r\n");
         }
-        else if(COMMAND("COMMAND"))
+        else if(COMMAND("COMMAND") || COMMAND("HELP"))
         {
             U_Printf("指令COMMAND： \r\n");
             U_Printf("RESET : 软件复位单片机 \r\n");
+            U_Printf("TASK_TEST : 开关串口输出测试 \r\n");
+            U_Printf("CYLxx_ON/OFF: 传送带气缸开/关 \r\n");
+            U_Printf("MOTORx_ON/OFF: 传送带开/关 \r\n");
+            U_Printf("ALMR_ON/OFF(ALMG/Y/B): 指示灯红(绿/黄/警报器)开/关 \r\n");
+            U_Printf("JXS_ON/OFF: JXS(未知)开/关");
         }
+        //单片机复位
         else if(COMMAND("RESET"))
         {
             U_Printf("stm32将于1s后重启 \r\n");
             vTaskDelay(pdMS_TO_TICKS(1000));
             HAL_NVIC_SystemReset();
+        }
+        //开关串口输出测试
+        else if(COMMAND("TASK_TEST"))
+        {
+            if(signtask_test==1)
+            {
+                signtask_test = 0;
+                U_Printf("已关闭串口输出测试 \r\n");
+            }
+            else
+            {
+                signtask_test = 1;
+                U_Printf("已打开串口输出测试 \r\n");
+            }
         }
         //传送带气缸
         else if(COMMAND("CYL11_ON")){U_Printf("CYL11_ON \r\n");UD_B1_SetCYL1(UD_CYL_ON);}

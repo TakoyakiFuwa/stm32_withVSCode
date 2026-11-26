@@ -15,15 +15,15 @@
 int8_t sign_start = 0;
 int8_t sign_stop = 0;
 //传送带1 -> 传感器信号、不包含气缸控制
-int8_t sign_sen1_b1 = 0;
-int8_t sign_sen2_b1 = 0;
-int8_t sign_sen3_b1 = 0;
-int8_t sign_sen4_b1 = 0; 
+int8_t sign_b1_sen1 = 0;
+int8_t sign_b1_sen2 = 0;
+int8_t sign_b1_sen3 = 0;
+int8_t sign_b1_sen4 = 0; 
 //传送带2 -> 传感器信号、不包含气缸控制
-int8_t sign_sen1_b2 = 0;
-int8_t sign_sen2_b2 = 0;
-int8_t sign_sen3_b2 = 0;
-int8_t sign_sen4_b2 = 0; 
+int8_t sign_b2_sen1 = 0;
+int8_t sign_b2_sen2 = 0;
+int8_t sign_b2_sen3 = 0;
+int8_t sign_b2_sen4 = 0; 
 //jxs
 int8_t sign_fault = 0;
 
@@ -74,14 +74,14 @@ void Task_Input(void* pvParameters)
         vTaskDelay(pdMS_TO_TICKS(20));
         ListenInput_L(UD_GPIO_START,UD_PIN_START,&sign_start);
         ListenInput_L(UD_GPIO_STOP,UD_PIN_STOP,&sign_stop);
-        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR1,&sign_sen1_b1);
-        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR2,&sign_sen2_b1);
-        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR3,&sign_sen3_b1);
-        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR4,&sign_sen4_b1);
-        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR1,&sign_sen1_b2);
-        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR2,&sign_sen2_b2);
-        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR3,&sign_sen3_b2);
-        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR4,&sign_sen4_b2);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR1,&sign_b1_sen1);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR2,&sign_b1_sen2);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR3,&sign_b1_sen3);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR4,&sign_b1_sen4);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR1,&sign_b2_sen1);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR2,&sign_b2_sen2);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR3,&sign_b2_sen3);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR4,&sign_b2_sen4);
         ListenInput_L(UD_GPIO_FAULT,UD_PIN_FAULT,&sign_fault);
     }
 }

@@ -4,7 +4,7 @@
 
 /*
  *  信号输入：	采用定义GPIO与引脚的方式，在Uinput中将输入的电平转变为信号量
- *	控制输出：	定义HAL_GPIO_WriteBit的方式
+ *	 控制输出：	定义HAL_GPIO_WriteBit的方式
  */
 
 /* 电路板指示灯 */
@@ -73,6 +73,10 @@
 /*  CAN相关  */
 #define UD_CAN_32ToPC   0x333
 #define UD_CAN_PCTo32   0x111
+
+/*  线程控制相关  */
+extern int8_t signtask_test;
+extern int8_t sign_run;
 
 
 #endif

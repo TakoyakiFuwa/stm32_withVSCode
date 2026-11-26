@@ -45,19 +45,21 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
-    ./Usr/Ushadow.c
-    ./Usr/Uprintf.c
-    ./Usr/Ufunc.c
-#    ./Usr/Umotor.c
-    ./Usr_DriverLib/Ucan.c
-    ./Usr_DriverLib/Uinput.c
+    ./Usr_APP/Ushadow.c
+    ./Usr_APP/Ufunc.c
+    ./Usr_Middle/Uprintf.c
+    ./Usr_middle/Ubelt.c
+    ./Usr_Driver/Ucan.c
+    ./Usr_Driver/Uinput.c
+    ./Usr_Driver/Udef.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined include paths
-    ./Usr
-    ./Usr_DriverLib
+    ./Usr_APP
+    ./Usr_Middle
+    ./Usr_Driver
 )
 
 # Add project symbols (macros)
