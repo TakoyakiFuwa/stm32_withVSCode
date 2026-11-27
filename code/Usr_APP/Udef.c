@@ -9,7 +9,7 @@ int8_t signtask_test = 1;
 int8_t sign_run = 1;
 //传送带停止，开始装料，仅用于控制传送带  0->填充还未开始/完成 1->填充已完成，可以进行传送带流程
 int8_t sign_load = 0;
-//传送带状态：
+/* 传送带状态 */
 // 		0 当前运行完成，等待其他设备
 //		1 正在运行中
 //		2 传送带阻塞
@@ -17,5 +17,10 @@ int8_t sign_load = 0;
 //      4 从未启用 或开启新一轮循环
 int8_t sign_belt1_state = 4;
 int8_t sign_belt2_state = 4;
+/* 电机通信状态 */
+//      0 当前无指令
+//      1 失联
+//      2 电机报错次数过多
+int8_t sign_motor_state = 0;
 
 

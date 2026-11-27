@@ -16,6 +16,7 @@
 #include "Uprintf.h"    //串口输出
 #include "Ubelt.h"      //传送带控制
 #include "Uerror.h"     //错误处理
+#include "Umotor.h"     //电机控制
 
 /**
   * @brief  指示灯(Heart)线程
@@ -192,19 +193,8 @@ void Task_Test(void* pvParameters)
     uint32_t can_id = 0;
     while(1)
     {
-        //延时1s
-//        vTaskDelay(pdMS_TO_TICKS(3000));
-//        U_Printf("尝试通过CAN发送消息 \r\n");
-//        CAN_Send8byte(0xAB, 8, data_can);
-        while(CAN_Receive8byte(&can_id,data_can)==0)
-        {
-            vTaskDelay(pdMS_TO_TICKS(20));
-        }
-        U_Printf("Task_Test:Can接收到数据：[%h]: \r\n",can_id);
-        for(int i=0;i<8;i++)
-        {
-            U_Printf(" %h",data_can[i]);
-        }
-        U_Printf("\r\n");
+        //延时
+        vTaskDelay(pdMS_TO_TICKS(1000));
+        
     }
 }

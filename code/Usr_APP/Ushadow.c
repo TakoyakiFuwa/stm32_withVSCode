@@ -10,9 +10,11 @@
 /*  宏定义  */
 #include "Udef.h"
 /*  底层驱动  */
-#include "Uprintf.h"
 #include "Ucan.h"
 #include "Uinput.h"
+/*  中间层  */
+#include "Uprintf.h"
+#include "Umotor.h"
 /*  具体操作函数  */
 #include "Ufunc.h"
 
@@ -25,6 +27,8 @@ void USR_Init(void)
     U_RxStart();
     //输出用的电平初始化
     Init_Output();
+    //电机(CAN)发送初始化参数
+//    Init_Motor(0x04);
 }
 /**
   * @brief  创建其他线程的线程 

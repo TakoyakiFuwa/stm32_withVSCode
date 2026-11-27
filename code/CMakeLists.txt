@@ -47,13 +47,14 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user sources here
     ./Usr_APP/Ushadow.c
     ./Usr_APP/Ufunc.c
+    ./Usr_APP/Udef.c
     ./Usr_Middle/Uprintf.c
     ./Usr_Middle/Ubelt.c
     ./Usr_Middle/Uerror.c
     ./Usr_Middle/Uscreen.c
+    ./Usr_Middle/UMotor.c
     ./Usr_Driver/Ucan.c
     ./Usr_Driver/Uinput.c
-    ./Usr_Driver/Udef.c
 )
 
 # Add include paths

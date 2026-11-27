@@ -29,14 +29,6 @@
  *	使用Ubelt_Out函数，正常退出返回0后再调用Ubelt_In函数，实现循环
  */
 
-#define Ub_Wait 	50		//ms->只是while循环里的时间片等待，数值越小，响应越快，但对MCU的开销越大
-#define Ub_TimeOut	1000	//*Ub_Wait ms ->超时
-#define Ub_Box		50		//*10ms->等待盒子到达指定位置（盒子到传感器后的延时）
-#define Ub_ExitTimeOut	150	//*100ms->等待盒子退出工作区的时间，超时了报堵塞错误
-
-#define Ub_CYL_TIMES	2		//重复开关气缸的次数
-#define Ub_CYLOFFTIME	500		//重复开关气缸时，释放气缸的时间ms
-#define Ub_CYLONTIME	500		//重复开关气缸时，启用气缸的时间ms
 /**
   * @brief  传送带1运行逻辑
   * @param  void
@@ -384,7 +376,7 @@ int8_t Ubelt2_Out(void)
 			sign_belt2_state = 2;
 			return 2;
 		}
-		vTaskDelay(pdMS_TO_TICKS(100));
+		vTaskDelay(pdMS_TO_TICKS(1000));
 		if(sign_run!=1)
 		{return -1;}
 	}

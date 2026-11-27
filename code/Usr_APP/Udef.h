@@ -3,18 +3,80 @@
 #include "stm32f1xx_hal.h"
 
 /*
- *  信号输入：	采用定义GPIO与引脚的方式，在Uinput中将输入的电平转变为信号量
- *	 控制输出：	定义HAL_GPIO_WriteBit的方式
- */
-
-/*
- *  关于函数设计规范：
- *    返回-1时不更改全局信号位
- *    返回0时为正常运行
+ *       功能控制
  */
 
 /*  串口输出log  */
 #define UD_Serial_LOG      1
+
+
+
+
+
+/*
+ *       软件参数
+ */
+
+/*  传送带  */
+#define Ub_Wait 	      50		//ms->只是while循环里的时间片等待，数值越小，响应越快，但对MCU的开销越大
+#define Ub_TimeOut	   1000	//*Ub_Wait ms ->超时
+#define Ub_Box		      1		//*10ms->等待盒子到达指定位置（盒子到传感器后的延时）
+#define Ub_ExitTimeOut	15	   //s(秒)->等待盒子退出工作区的时间，超时了报堵塞错误
+#define Ub_CYL_TIMES	   2		//重复开关气缸的次数
+#define Ub_CYLOFFTIME	500	//重复开关气缸时，释放气缸的时间ms
+#define Ub_CYLONTIME	   500	//重复开关气缸时，启用气缸的时间ms
+
+/*  电机  */
+extern int8_t sign_motor_state;
+#define UM_MAX_ERR      5  //电机最大报错次数，连续报错超过改数值进入错误状态
+#define UM_TIMEOUT      50 //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
+
+/*  报错间隔  */
+#define UD_ERR_ReCheck     30 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
+
+
+
+
+/*
+ *       线程栈大小（单位：字，1字 = 4 字节，即 usStackDepth）
+ *       取值依据：-O0 编译后 .su 文件里实测的最深调用链（已含FreeRTOS切换时
+ *                 压在栈上的64字节上下文），再留 1.5 倍左右的余量
+ *       注意：所有线程栈 + TCB 都从 configTOTAL_HEAP_SIZE(6144字节)里分配，
+ *             当前全部线程（含两条传送带）约 4.9KB，剩余约 1.2KB，
+ *             所以改大某个线程栈时要同步确认堆还够用
+ */
+#define UD_STACK_START      96   //384字节，实测约200字节：创建其他线程后删除自身
+#define UD_STACK_RUN        64   //256字节，实测约152字节：指示灯闪烁
+#define UD_STACK_CMD        96   //384字节，实测约248字节：串口指令解析 + U_Printf
+#define UD_STACK_TEST       64   //256字节，实测约168字节：测试线程（目前只延时）
+#define UD_STACK_INPUT_LOG  96   //384字节，实测约248字节：信号变化经串口输出
+#define UD_STACK_INPUT      64   //256字节，实测约152字节：轮询GPIO输入
+#define UD_STACK_BELT       128  //512字节，实测约288字节：传送带流程 + U_Printf
+#define UD_STACK_ERROR      96   //384字节，实测约256字节：错误处理，内部嵌套调用U_Printf
+
+
+
+
+
+/*
+ *       线程间的信号量
+ */
+
+/*  线程控制  */
+extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
+extern int8_t sign_run;          //运行状态，1正常运行
+extern int8_t sign_load;         //装载状态，0未装载完成 1完成装载
+extern int8_t sign_belt1_state;  //两条传送带的状态
+extern int8_t sign_belt2_state;
+
+
+
+
+
+/*
+ *       电路板GPIO接口
+ */
+
 /* 电路板指示灯 */
 #define UD_GPIO_LED_RUN		GPIOC
 #define UD_PIN_LED_RUN 		GPIO_PIN_13
@@ -77,19 +139,6 @@
 #define UD_JXS_SETOpen()    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_9,GPIO_PIN_SET)
 #define UD_GPIO_FAULT    GPIOB
 #define UD_PIN_FAULT     GPIO_PIN_8
-
-/*  CAN相关  */
-#define UD_CAN_32ToPC   0x333
-#define UD_CAN_PCTo32   0x111
-
-/*  控制相关  */
-#define UD_ERR_ReCheck     30 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
-/*  线程控制相关  */
-extern int8_t signtask_test;
-extern int8_t sign_run;          //运行状态，1正常运行
-extern int8_t sign_load;         //装载状态，0未装载完成 1完成装载
-extern int8_t sign_belt1_state;  //两条传送带的状态
-extern int8_t sign_belt2_state;
 
 
 #endif
