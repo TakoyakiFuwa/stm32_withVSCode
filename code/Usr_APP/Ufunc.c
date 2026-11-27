@@ -2,6 +2,7 @@
 /*  宏定义  */
 #include "Udef.h"
 /*  STM32库  */
+#include "projdefs.h"
 #include "stm32f1xx_hal_gpio.h"
 #include "stm32f1xx_hal_uart.h"
 #include "stm32f1xx_hal_can.h"
@@ -188,11 +189,22 @@ void Task_Error(void* pvParameters)
 void Task_Test(void* pvParameters)
 {
     uint8_t data_can[] = {1,2,3,4,5,6,7,0xab};
+    uint32_t can_id = 0;
     while(1)
     {
         //延时1s
-        vTaskDelay(pdMS_TO_TICKS(3000));
-        U_Printf("尝试通过CAN发送消息 \r\n");
-        CAN_Send8byte(0xAB, 8, data_can);
+//        vTaskDelay(pdMS_TO_TICKS(3000));
+//        U_Printf("尝试通过CAN发送消息 \r\n");
+//        CAN_Send8byte(0xAB, 8, data_can);
+        while(CAN_Receive8byte(&can_id,data_can)==0)
+        {
+            vTaskDelay(pdMS_TO_TICKS(20));
+        }
+        U_Printf("Task_Test:Can接收到数据：[%h]: \r\n",can_id);
+        for(int i=0;i<8;i++)
+        {
+            U_Printf(" %h",data_can[i]);
+        }
+        U_Printf("\r\n");
     }
 }
