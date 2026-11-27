@@ -36,7 +36,7 @@ void Start_Task(void* pvParameters)
     //监听串口收到的指令
     xTaskCreate(Task_Cmd,"Cmd",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //用于测试的线程
-    xTaskCreate(Task_Test,"Test",64,NULL,tskIDLE_PRIORITY+2,NULL);
+    xTaskCreate(Task_Test,"Test",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //通过串口输出读取到的信号信息
 #ifdef UD_Serial_LOG
     xTaskCreate(Task_Input_SerialLog,"Input_SerialLog",64,NULL,tskIDLE_PRIORITY+2,NULL);
@@ -44,15 +44,12 @@ void Start_Task(void* pvParameters)
     //信号输入
     xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+4,NULL);
     //传送带1流程
-    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
+//    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
     //传送带2流程
-    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
+//    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
     //错误处理
     xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+5,NULL);
-    //监听从CAN收到的指令
-//   xTaskCreate(Task_CAN,"CAN",128,NULL,tskIDLE_PRIORITY+2,NULL);
-    //每UD_DELAY_CAN_MOTOR_INFOR毫秒通过CAN发送自身电机状态
-//    xTaskCreate(Task_CAN_SendSpeed,"CAN_SendSpeed",128,NULL,tskIDLE_PRIORITY+2,NULL);
+  
     
     //删除自身线程
     vTaskDelete(NULL);

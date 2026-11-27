@@ -187,10 +187,12 @@ void Task_Error(void* pvParameters)
   */
 void Task_Test(void* pvParameters)
 {
-//    static uint32_t cnt = 0;
+    uint8_t data_can[] = {1,2,3,4,5,6,7,0xab};
     while(1)
     {
         //延时1s
-        vTaskDelay(pdMS_TO_TICKS(300));
+        vTaskDelay(pdMS_TO_TICKS(3000));
+        U_Printf("尝试通过CAN发送消息 \r\n");
+        CAN_Send8byte(0xAB, 8, data_can);
     }
 }

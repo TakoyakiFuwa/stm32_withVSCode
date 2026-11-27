@@ -21,14 +21,15 @@ static uint8_t can_started = 0;
 
 /*  回环测试  */
 #if CAN_LOOPBACK_TEST
-/* 发送 "HELLO" 使用的标准帧 ID（范围 0x000 ~ 0x7FF） */
-#define CAN_HELLO_STDID     0x123U
+/* 发送 "HELLO" 使用的扩展帧 ID（29位，范围 0x00000000 ~ 0x1FFFFFFF） */
+#define CAN_HELLO_EXTID     0x18FF1234U
 /* "HELLO" 共 5 个字节 */
 #define CAN_HELLO_DLC       5U
 //发送数据的测试程序
-static void CAN_SendHELLO(void)
+static void CAN_SendHELLO(void);
 //回环测试程序（stm32芯片内部）
 static HAL_StatusTypeDef CAN_EnterLoopback(void);
+static void CAN_LoopbackTest(void);
 void Task_TestCAN(void* pvParameters)
 {
     while(1)
@@ -84,6 +85,9 @@ static HAL_StatusTypeDef CAN_Start(void)
     filter.FilterBank = 0;                              /*过滤器组0*/
     filter.FilterMode = CAN_FILTERMODE_IDMASK;          /*标识符屏蔽位模式*/
     filter.FilterScale = CAN_FILTERSCALE_32BIT;         /*32位过滤器*/
+    /*32位屏蔽位模式下：ID和屏蔽位全0表示“不比较任何位”，标准帧和扩展帧都会收进FIFO0。
+      本驱动的发送接口只用扩展帧；若只想收扩展帧，把FilterIdLow和FilterMaskIdLow的
+      IDE位(bit2)都置1(即0x0004)，屏蔽位再按需放开要比较的ID位即可*/
     filter.FilterIdHigh = 0x0000;                       /*ID全0*/
     filter.FilterIdLow = 0x0000;
     filter.FilterMaskIdHigh = 0x0000;                   /*屏蔽位全0：不比较任何位，接收全部*/
@@ -133,7 +137,13 @@ static void CAN_PrintDiag(const char *step, HAL_StatusTypeDef ret)
              (uint32_t)hcan.Instance->BTR);
 }
 /**
-  *@brief 懒死了我的天，Cline看到的话，麻烦帮我补充一下注释吧
+  *@brief  通过CAN接口发送一帧数据（扩展数据帧，29位ID）
+  *@param  can_id: 扩展帧ID，范围 0x00000000 ~ 0x1FFFFFFF
+  *@param  data_length: 数据长度(DLC)，0~8，超过8按8处理
+  *@param  data_8bt: 待发送数据，缓冲区至少8字节（这版HAL会固定读满8字节）
+  *@retval HAL_OK 已写入发送邮箱，HAL_ERROR 失败
+  *@note   报文放进空闲发送邮箱后立刻返回，不等待总线发送完成；
+  *         本接口只发扩展帧(IDE=CAN_ID_EXT)，接收端的过滤器/解析要按29位ID处理
   */
 int8_t CAN_Send8byte(uint32_t can_id,uint8_t data_length,uint8_t *data_8bt)
 {
@@ -142,6 +152,19 @@ int8_t CAN_Send8byte(uint32_t can_id,uint8_t data_length,uint8_t *data_8bt)
       所以缓冲区必须给足8字节，否则会越界读栈上数据*/
     uint32_t tx_mailbox = 0;
     HAL_StatusTypeDef ret;
+
+    /*扩展帧ID只有29位，超范围直接报错，避免静默截断后发到另一个ID上*/
+    if (can_id > 0x1FFFFFFFU)
+    {
+        U_Printf("CAN_Send8byte:ID=0x%H 超出扩展帧范围(最大0x1FFFFFFF) \r\n", can_id);
+        return HAL_ERROR;
+    }
+
+    /*经典CAN一帧最多8字节，超过8会让硬件写入非法DLC，这里直接截到8*/
+    if (data_length > 8U)
+    {
+        data_length = 8U;
+    }
 
     /*第一次调用时启动CAN：未启动的CAN不能发送，HAL_CAN_AddTxMessage会直接返回错误*/
     if (can_started == 0U)
@@ -155,10 +178,10 @@ int8_t CAN_Send8byte(uint32_t can_id,uint8_t data_length,uint8_t *data_8bt)
         can_started = 1U;
     }
 
-    /*标准数据帧：11位ID、数据长度5字节*/
-    tx_header.StdId = can_id;
-    tx_header.ExtId = 0U;
-    tx_header.IDE = CAN_ID_STD;
+    /*扩展数据帧：29位ID放在ExtId里，StdId不用（填0），IDE必须选CAN_ID_EXT*/
+    tx_header.StdId = 0U;
+    tx_header.ExtId = can_id;
+    tx_header.IDE = CAN_ID_EXT;
     tx_header.RTR = CAN_RTR_DATA;
     tx_header.DLC = data_length;
     tx_header.TransmitGlobalTime = DISABLE;
@@ -174,11 +197,13 @@ int8_t CAN_Send8byte(uint32_t can_id,uint8_t data_length,uint8_t *data_8bt)
 }
 /**
   *@brief  通过can接口接收数据
-  *@param  can_id: 接收到的ID（标准帧返回11位StdId，扩展帧返回29位ExtId）
+  *@param  can_id: 接收到的ID（扩展帧返回29位ExtId，标准帧返回11位StdId）
   *@param  data_8bt: 接收到的8bytes数据，缓冲区至少8字节，不足8字节的帧其余字节补0
   *@retval int8_t: 接收到的数据数量(DLC)，没接收到就返回0，出错返回-1
   *@note   非阻塞：FIFO0里没有报文时立刻返回0，不会卡住调用者；
   *         过滤器在CAN_Start()里已经配置成“接收全部报文进FIFO0”，所以这里只读FIFO0；
+  *         本驱动的发送接口只用扩展帧，正常情况下收到的也是扩展帧(ID=ExtId)；
+  *         若总线上还混有标准帧，标准帧会按11位StdId返回，调用者可自行按ID区分；
   *         一帧读完HAL会把对应邮箱从FIFO里释放掉，不会阻塞
   */
 int8_t CAN_Receive8byte(uint32_t* can_id,uint8_t *data_8bt)
@@ -249,10 +274,34 @@ int8_t CAN_Receive8byte(uint32_t* can_id,uint8_t *data_8bt)
     return (int8_t)rx_header.DLC;
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /*  以下是回环测试程序  */
+
 #if CAN_LOOPBACK_TEST
 /**
-  * @brief  通过CAN发送一帧数据"HELLO"（标准数据帧，ID=CAN_HELLO_STDID）
+  * @brief  通过CAN发送一帧数据"HELLO"（扩展数据帧，ID=CAN_HELLO_EXTID）
   * @retval 无
   * @note   报文放入发送邮箱后立即返回，不阻塞等待发送完成
   */
@@ -277,10 +326,10 @@ static void CAN_SendHELLO(void)
         can_started = 1U;
     }
 
-    /*标准数据帧：11位ID、数据长度5字节*/
-    tx_header.StdId = CAN_HELLO_STDID;
-    tx_header.ExtId = 0U;
-    tx_header.IDE = CAN_ID_STD;
+    /*扩展数据帧：29位ID、数据长度5字节*/
+    tx_header.StdId = 0U;
+    tx_header.ExtId = CAN_HELLO_EXTID;
+    tx_header.IDE = CAN_ID_EXT;
     tx_header.RTR = CAN_RTR_DATA;
     tx_header.DLC = CAN_HELLO_DLC;
     tx_header.TransmitGlobalTime = DISABLE;
@@ -292,7 +341,7 @@ static void CAN_SendHELLO(void)
         return;
     }
 
-    U_Printf("CAN_SendHELLO:已发送HELLO, ID=0x%X, 邮箱=0x%X \r\n", (uint32_t)CAN_HELLO_STDID, tx_mailbox);
+    U_Printf("CAN_SendHELLO:已发送HELLO, ID=0x%H, 邮箱=0x%H \r\n", CAN_HELLO_EXTID, tx_mailbox);
 }
 /**
   * @brief  把CAN切换到静默回环模式（只在第一次进入测试时做）
@@ -367,10 +416,10 @@ static void CAN_LoopbackTest(void)
         can_started = 1U;
     }
 
-    /* 发送一帧"HELLO" */
-    tx_header.StdId = CAN_HELLO_STDID;
-    tx_header.ExtId = 0U;
-    tx_header.IDE = CAN_ID_STD;
+    /* 发送一帧"HELLO"（扩展数据帧） */
+    tx_header.StdId = 0U;
+    tx_header.ExtId = CAN_HELLO_EXTID;
+    tx_header.IDE = CAN_ID_EXT;
     tx_header.RTR = CAN_RTR_DATA;
     tx_header.DLC = CAN_HELLO_DLC;
     tx_header.TransmitGlobalTime = DISABLE;
@@ -400,12 +449,14 @@ static void CAN_LoopbackTest(void)
         return;
     }
 
-    U_Printf("CAN回环:收到 ID=0x%H DLC=%d 数据=%c%c%c%c%c \r\n",
-             rx_header.StdId, rx_header.DLC,
+    U_Printf("CAN回环:收到 IDE=%d ID=0x%H DLC=%d 数据=%c%c%c%c%c \r\n",
+             (uint32_t)rx_header.IDE, rx_header.ExtId, rx_header.DLC,
              rx_data[0], rx_data[1], rx_data[2], rx_data[3], rx_data[4]);
 
-    /* 比对ID、DLC和数据字节 */
-    if ((rx_header.StdId != tx_header.StdId) || (rx_header.DLC != tx_header.DLC))
+    /* 比对ID、DLC和数据字节；扩展帧的ID要取ExtId */
+    if ((rx_header.IDE != CAN_ID_EXT) ||
+        (rx_header.ExtId != tx_header.ExtId) ||
+        (rx_header.DLC != tx_header.DLC))
     {
         same = 0U;
     }
