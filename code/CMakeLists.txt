@@ -48,7 +48,9 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ./Usr_APP/Ushadow.c
     ./Usr_APP/Ufunc.c
     ./Usr_Middle/Uprintf.c
-    ./Usr_middle/Ubelt.c
+    ./Usr_Middle/Ubelt.c
+    ./Usr_Middle/Uerror.c
+    ./Usr_Middle/Uscreen.c
     ./Usr_Driver/Ucan.c
     ./Usr_Driver/Uinput.c
     ./Usr_Driver/Udef.c

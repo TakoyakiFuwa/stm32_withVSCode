@@ -7,6 +7,14 @@
  *	 控制输出：	定义HAL_GPIO_WriteBit的方式
  */
 
+/*
+ *  关于函数设计规范：
+ *    返回-1时不更改全局信号位
+ *    返回0时为正常运行
+ */
+
+/*  串口输出log  */
+#define UD_Serial_LOG      1
 /* 电路板指示灯 */
 #define UD_GPIO_LED_RUN		GPIOC
 #define UD_PIN_LED_RUN 		GPIO_PIN_13
@@ -74,10 +82,13 @@
 #define UD_CAN_32ToPC   0x333
 #define UD_CAN_PCTo32   0x111
 
+/*  控制相关  */
+#define UD_ERR_ReCheck     30 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
 /*  线程控制相关  */
 extern int8_t signtask_test;
-extern int8_t sign_run;
-extern int8_t sign_belt1_state;
+extern int8_t sign_run;          //运行状态，1正常运行
+extern int8_t sign_load;         //装载状态，0未装载完成 1完成装载
+extern int8_t sign_belt1_state;  //两条传送带的状态
 extern int8_t sign_belt2_state;
 
 

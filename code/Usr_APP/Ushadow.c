@@ -1,5 +1,6 @@
 #include "Ushadow.h"
 /*  STM32库  */
+#include "projdefs.h"
 #include "stm32f1xx_hal_cortex.h"
 #include "stm32f1xx_hal_gpio.h"
 #include "stm32f1xx_hal_uart.h"
@@ -35,9 +36,17 @@ void Start_Task(void* pvParameters)
     //监听串口收到的指令
     xTaskCreate(Task_Cmd,"Cmd",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //用于测试的线程
+#ifdef UD_Serial_LOG
     xTaskCreate(Task_Test,"Test",64,NULL,tskIDLE_PRIORITY+2,NULL);
+#endif
     //信号输入
-    xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+3,NULL);
+    xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+4,NULL);
+    //传送带1流程
+    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
+    //传送带2流程
+    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
+    //错误处理
+    xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+5,NULL);
     //监听从CAN收到的指令
 //   xTaskCreate(Task_CAN,"CAN",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //每UD_DELAY_CAN_MOTOR_INFOR毫秒通过CAN发送自身电机状态
@@ -51,7 +60,7 @@ void Start_Task(void* pvParameters)
   */
 void Task_Cmd(void* pvParameters)
 {
-    U_Printf("创建Task_Cmd，开始接收cmd.STH Wrong \r\n");
+    U_Printf("创建Task_Cmd，开始接收cmd. \r\n");
     while(1)
     {
         vTaskDelay(pdMS_TO_TICKS(100));
@@ -88,13 +97,26 @@ void Task_Cmd(void* pvParameters)
             if(signtask_test==1)
             {
                 signtask_test = 0;
-                U_Printf("已关闭串口输出测试 \r\n");
+                U_Printf("已关闭串口输出信号量(不包含串口日志) \r\n");
             }
             else
             {
                 signtask_test = 1;
-                U_Printf("已打开串口输出测试 \r\n");
+                U_Printf("已启用串口输出信号量 \r\n");
             }
+        }
+        //重置运行状态
+        else if(COMMAND("RUN"))
+        {
+            U_Printf("解除错误，继续运行 \r\n");
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            sign_run = 1;
+        }
+        else if(COMMAND("LOAD"))
+        {
+            U_Printf("装载sign_load，表示装料结束，传送带继续运行 \r\n（将盒子退出工作区）\r\n");
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            sign_load = 1;
         }
         //传送带气缸
         else if(COMMAND("CYL11_ON")){U_Printf("CYL11_ON \r\n");UD_B1_SetCYL1(UD_CYL_ON);}

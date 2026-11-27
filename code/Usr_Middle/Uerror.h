@@ -1,0 +1,7 @@
+#ifndef __UERROR_H__
+#define __UERROR_H__
+#include "stdint.h"
+
+void Err_Belt(void);
+
+#endif
