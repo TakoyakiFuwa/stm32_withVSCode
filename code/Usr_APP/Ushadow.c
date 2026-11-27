@@ -36,8 +36,10 @@ void Start_Task(void* pvParameters)
     //监听串口收到的指令
     xTaskCreate(Task_Cmd,"Cmd",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //用于测试的线程
-#ifdef UD_Serial_LOG
     xTaskCreate(Task_Test,"Test",64,NULL,tskIDLE_PRIORITY+2,NULL);
+    //通过串口输出读取到的信号信息
+#ifdef UD_Serial_LOG
+    xTaskCreate(Task_Input_SerialLog,"Input_SerialLog",64,NULL,tskIDLE_PRIORITY+2,NULL);
 #endif
     //信号输入
     xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+4,NULL);

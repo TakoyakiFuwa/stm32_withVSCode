@@ -6,7 +6,6 @@ void Task_Run(void* pvParameters);
 void Task_Belt1(void* pvParameters);
 void Task_Belt2(void* pvParameters);
 void Task_Error(void* pvParameters);
-void Init_Output(void);
 void Task_Test(void *pvParameters);
 
 #endif

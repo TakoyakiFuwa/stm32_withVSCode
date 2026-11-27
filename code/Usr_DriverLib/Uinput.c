@@ -1,0 +1,87 @@
+#include "Uinput.h"
+/*  STM32库  */
+#include "stm32f1xx_hal.h"
+#include "stm32f1xx_hal_cortex.h"
+#include "stm32f1xx_hal_gpio.h"
+/*  OS库  */
+#include "FreeRTOS.h"
+#include "task.h"
+/*  宏定义  */
+#include "Udef.h"
+/*  底层驱动  */
+#include "Uprintf.h"
+
+//总控 -> 一键开机/关机
+int8_t sign_start = 0;
+int8_t sign_stop = 0;
+//传送带1 -> 传感器信号、不包含气缸控制
+int8_t sign_sen1_b1 = 0;
+int8_t sign_sen2_b1 = 0;
+int8_t sign_sen3_b1 = 0;
+int8_t sign_sen4_b1 = 0; 
+//传送带2 -> 传感器信号、不包含气缸控制
+int8_t sign_sen1_b2 = 0;
+int8_t sign_sen2_b2 = 0;
+int8_t sign_sen3_b2 = 0;
+int8_t sign_sen4_b2 = 0; 
+//jxs
+int8_t sign_fault = 0;
+
+/**
+  * @brief  监听信号输入，低电平置1
+  */
+static int8_t ListenInput_L(GPIO_TypeDef* GPIOX,uint16_t GPIO_PIN_X,int8_t* sign)
+{
+    if(HAL_GPIO_ReadPin(GPIOX,GPIO_PIN_X)==GPIO_PIN_RESET)
+    {
+        *sign = 1;
+        return 1;
+    }
+    else 
+    {
+        *sign = 0;
+        return 0;
+    }
+    return 0;
+}
+/**
+  * @brief  监听信号输入，高电平置1
+  */
+/*
+static int8_t ListenInput_H(GPIO_TypeDef* GPIOX,uint16_t GPIO_PIN_X,int8_t* sign)
+{
+    if(HAL_GPIO_ReadPin(GPIOX,GPIO_PIN_X)==GPIO_PIN_SET)
+    {
+        *sign = 1;
+        return 1;
+    }
+    else 
+    {
+        *sign = 0;
+        return 0;
+    }
+    return 0;
+}
+*/
+
+/**
+  * @brief  更改信号量
+  */
+void Task_Input(void* pvParameters)
+{
+    while(1)
+    {
+        vTaskDelay(pdMS_TO_TICKS(20));
+        ListenInput_L(UD_GPIO_START,UD_PIN_START,&sign_start);
+        ListenInput_L(UD_GPIO_STOP,UD_PIN_STOP,&sign_stop);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR1,&sign_sen1_b1);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR2,&sign_sen2_b1);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR3,&sign_sen3_b1);
+        ListenInput_L(UD_GPIO_BELT1,UD_PIN_B1_SENSOR4,&sign_sen4_b1);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR1,&sign_sen1_b2);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR2,&sign_sen2_b2);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR3,&sign_sen3_b2);
+        ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR4,&sign_sen4_b2);
+        ListenInput_L(UD_GPIO_FAULT,UD_PIN_FAULT,&sign_fault);
+    }
+}

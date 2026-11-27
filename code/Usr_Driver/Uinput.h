@@ -1,5 +1,6 @@
 #ifndef __UINPUT_H__
 #define __UINPUT_H__
+#include "Ufunc.h"
 #include "stdint.h"
 
 //总控 -> 一键开机/关机
@@ -20,5 +21,9 @@ extern int8_t sign_fault;
 
 //处理电路板的输入电平数据
 void Task_Input(void* pvParameters);
+//输出电平初始化
+void Init_Output(void);
+//通过串口输出电平数据
+void Task_Input_SerialLog(void* pvParameters);
 
 #endif
