@@ -135,7 +135,6 @@ void Task_Belt2(void* pvParameters)
 		}
     }
 }
-
 /**
   * @brief  错误处理，待进一步填充
   */
@@ -189,8 +188,6 @@ void Task_Error(void* pvParameters)
   */
 void Task_Test(void* pvParameters)
 {
-    uint8_t data_can[] = {1,2,3,4,5,6,7,0xab};
-    uint32_t can_id = 0;
     while(1)
     {
         //延时

@@ -28,6 +28,7 @@ void USR_Init(void)
     //输出用的电平初始化
     Init_Output();
     //电机(CAN)发送初始化参数
+    //这个函数用到了vTaskDelay，所以放到线程里
 //    Init_Motor(0x04);
 }
 /**
@@ -35,8 +36,10 @@ void USR_Init(void)
   */
 void Start_Task(void* pvParameters)
 {
+    //电机(CAN)发送初始化参数
+    Init_Motor(0x04);
     //指示灯，用于闪烁
-    xTaskCreate(Task_Run,"Task_RUN",16,NULL,tskIDLE_PRIORITY+2,NULL);
+    xTaskCreate(Task_Run,"Task_RUN",32,NULL,tskIDLE_PRIORITY+2,NULL);
     //监听串口收到的指令
     xTaskCreate(Task_Cmd,"Cmd",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //用于测试的线程
@@ -114,6 +117,20 @@ void Task_Cmd(void* pvParameters)
             U_Printf("解除错误，继续运行 \r\n");
             vTaskDelay(pdMS_TO_TICKS(1000));
             sign_run = 1;
+        }
+        else if(COMMAND("MOTOR1"))
+        {
+            U_Printf("控制电机前进 \r\n");
+            Motor_SendCmd(0x04, 1, MOTOR_MODE_ACC, 2000);
+        }
+        else if(COMMAND("MOTOR0"))
+        {
+            U_Printf("控制电机后退 \r\n");
+            Motor_SendCmd(0x04, 0, MOTOR_MODE_ACC, 2000);
+        }
+        else if(COMMAND("CHECK_LIGHT"))
+        {
+            U_Printf("检查电机光电管状态为：[%d] \r\n",Motor_CheckLight(0x02));
         }
         else if(COMMAND("LOAD"))
         {

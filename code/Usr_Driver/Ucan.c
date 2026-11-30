@@ -165,7 +165,6 @@ int8_t CAN_Send8byte(uint32_t can_id,uint8_t data_length,uint8_t *data_8bt)
     {
         data_length = 8U;
     }
-
     /*第一次调用时启动CAN：未启动的CAN不能发送，HAL_CAN_AddTxMessage会直接返回错误*/
     if (can_started == 0U)
     {
