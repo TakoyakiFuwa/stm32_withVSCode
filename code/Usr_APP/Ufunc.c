@@ -62,7 +62,7 @@ void Task_Belt1(void* pvParameters)
 			continue;
 		}
 		//传送带操作已结束，等待装料完成
-		while(sign_load!=1)
+		while(sign_load!=7)
 		{
 			vTaskDelay(pdMS_TO_TICKS(100));
 		}	
@@ -113,7 +113,7 @@ void Task_Belt2(void* pvParameters)
 			continue;
 		}
 		//传送带操作已结束，等待装料完成
-		while(sign_load!=1)
+		while(sign_load!=7)
 		{
 			vTaskDelay(pdMS_TO_TICKS(100));
 		}
@@ -134,6 +134,84 @@ void Task_Belt2(void* pvParameters)
 			continue;
 		}
     }
+}
+
+int8_t sign_load_motorXY = 0;
+void Task_MotorXY(void* pvParameters)
+{
+    if(Init_Motor(UM_ADDRX)!=0)
+    {
+        sign_run = 4;
+    }
+    if(Init_Motor(UM_ADDRY)!=0)
+    {
+        sign_run = 4;
+    }
+    if(Motor_Reset(UM_ADDRX,UM_ADDRY)!=0)
+    {
+        sign_run = 4;
+    }
+    while(1)
+    {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        if(sign_run!=1)
+        {
+            continue;
+        }
+        //第一个位置
+            //向电机发送运行指令
+        if(Motor_SendCmd(UM_ADDRX,MOTOR_MODE_ACC, UM_X[0])!=0)
+        {//电机异常报错
+            sign_run = 4;
+            continue;
+        }
+        if(Motor_SendCmd(UM_ADDRY,MOTOR_MODE_ACC, UM_Y[0])!=0)
+        {//电机异常报错
+            sign_run = 4;
+            continue;
+        }
+        //等待电机执行完成（这里不用区分电机，两个电机都回复了就可以）
+        if(Motor_WaitAct()!=0){sign_run=4;continue;}
+        if(Motor_WaitAct()!=0){sign_run=4;continue;}
+        sign_load_motorXY = 1;       //置位后，将在另一个线程（我还没开始写）里面复位
+            //等待机械手装载完成
+        while(sign_load!=2)
+        {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+        //其余位置
+        for(int i=2;i<=6;i++)
+        {
+            if(Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, (UM_X[i-1]-UM_X[i-2]))!=0)
+            {
+                sign_run=4;
+                break;
+            }
+            if(Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, (UM_Y[i-1]-UM_Y[i-2]))!=0)
+            {
+                sign_run=4;
+                break;
+            }
+            //等待电机完成
+            if(Motor_WaitAct()!=0){sign_run=4;break;}
+            if(Motor_WaitAct()!=0){sign_run=4;break;}
+            sign_load_motorXY = 1;
+            //等待机械手完成
+            while(sign_load!=(i+1))
+            {
+                vTaskDelay(pdMS_TO_TICKS(50));
+            }
+        }
+        if(sign_run!=1)
+        {
+            continue;
+        }
+        //本次过程结束，电机复位
+        if(Motor_Reset(UM_ADDRX,UM_ADDRY)!=0)
+        {
+            sign_run = 4;
+        }
+    }    
 }
 /**
   * @brief  错误处理，待进一步填充

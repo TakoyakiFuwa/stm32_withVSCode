@@ -28,10 +28,11 @@
 
 /*  电机  */
 extern int8_t sign_motor_state;
-#define UM_MAX_ERR      5  //电机最大报错次数，连续报错超过改数值进入错误状态
-#define UM_TIMEOUT      20 //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
-extern uint16_t UM_X[];
-extern uint16_t UM_Y[];
+#define UM_TIMEOUT      10 //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
+#define UM_ADDRX        0x0E
+#define UM_ADDRY        0x04
+extern int16_t UM_X[];
+extern int16_t UM_Y[];
 
 /*  报错间隔  */
 #define UD_ERR_ReCheck     30 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
@@ -46,7 +47,7 @@ extern uint16_t UM_Y[];
 #define UMI_SPEED_RESET		   30		//复位速度
 #define UMI_SPEED_ACC		   120		//加速度
 #define UMI_RESET_STEP		   60		//复位限制步数
-#define UMI_OVERLIGHT		   2		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
+#define UMI_OVERLIGHT		   0		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
 #define UMI_PRESCALER		   10		//电机细分
 //#define UMI_GROUPADDR		   --		//组地址
 #define UMI_SOFT_EN			   1		//软件使能位	0-不使能，1-使能
@@ -61,8 +62,8 @@ extern uint16_t UM_Y[];
  *       线程栈大小（单位：字，1字 = 4 字节，即 usStackDepth）
  *       取值依据：-O0 编译后 .su 文件里实测的最深调用链（已含FreeRTOS切换时
  *                 压在栈上的64字节上下文），再留 1.5 倍左右的余量
- *       注意：所有线程栈 + TCB 都从 configTOTAL_HEAP_SIZE(6144字节)里分配，
- *             当前全部线程（含两条传送带）约 4.9KB，剩余约 1.2KB，
+ *       注意：所有线程栈 + TCB 都从 configTOTAL_HEAP_SIZE(8192字节)里分配，
+ *             当前全部线程（含两条传送带、两个电机）约 6.1KB，剩余约 2KB，
  *             所以改大某个线程栈时要同步确认堆还够用
  */
 #define UD_STACK_START      128   //384字节，实测约200字节：创建其他线程后删除自身
@@ -72,6 +73,7 @@ extern uint16_t UM_Y[];
 #define UD_STACK_INPUT_LOG  96   //384字节，实测约248字节：信号变化经串口输出
 #define UD_STACK_INPUT      64   //256字节，实测约152字节：轮询GPIO输入
 #define UD_STACK_BELT       128  //512字节，实测约288字节：传送带流程 + U_Printf
+#define UD_STACK_MOTOR      128  //512字节，实测约288字节：电机流程 + Motor_Reset/SendCmd 嵌套 + U_Printf
 #define UD_STACK_ERROR      96   //384字节，实测约256字节：错误处理，内部嵌套调用U_Printf
 
 
@@ -85,7 +87,7 @@ extern uint16_t UM_Y[];
 /*  线程控制  */
 extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
 extern int8_t sign_run;          //运行状态，1正常运行
-extern int8_t sign_load;         //装载状态，0未装载完成 1完成装载
+extern int8_t sign_load;         //装载状态，0未装载完成 1~6当前装载的数量 7完成装载
 extern int8_t sign_belt1_state;  //两条传送带的状态
 extern int8_t sign_belt2_state;
 

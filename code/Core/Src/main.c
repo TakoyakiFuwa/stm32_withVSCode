@@ -82,6 +82,8 @@ int main(void)
 
   /* Reset of all peripherals, Initializes the Flash interface and the Systick. */
   HAL_Init();
+  //Get-Process ST-LINK_gdbserver -ErrorAction SilentlyContinue | Stop-Process -Force
+  //Get-Process stlinkserver -ErrorAction SilentlyContinue | Stop-Process -Force
 
   /* USER CODE BEGIN Init */
 

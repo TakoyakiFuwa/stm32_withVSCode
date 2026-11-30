@@ -43,17 +43,24 @@ static void Motor_NUM(uint32_t num)
 /**
   * @brief  对电机发送运行指令
   * @param  addr 		电机地址
-  * @param  dir  		方向 0向后，1向前
   * @param  motor_mode	电机模式，MOTOR_MODE_XXX
   * @param  step		脉冲数(已乘细分数量)
   * @retval 0正常 1失联 2报错
   */
-int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
+int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step)
 {
 	mcu_data[6] = addr;
 	//设置参数
 	mcu_data[1] = motor_mode;
-	mcu_data[2] = dir;
+	if(step<0)
+	{
+		mcu_data[2] = 0;
+		step = -step;
+	}
+	else
+	{
+		mcu_data[2] = 1;
+	}
 	Motor_NUM(step*UMI_PRESCALER);
 	//发送指令
 	CAN_Send8byte(addr, 8, mcu_data);
@@ -84,8 +91,13 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
 	{
 		U_Printf("Motor_SendCmd:地址异常 \r\n");
 	}
-
+	return 0;
+}
+int8_t Motor_WaitAct(void)
+{
+	uint32_t addr_return = 0;
 	//等待电机执行完成
+	uint16_t err_cnt = 0;
 	while(CAN_Receive8byte(&addr_return, motor_data)==0)
 	{
 		//失联判断
@@ -98,6 +110,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
 			return 1;//电机失联，重试
 		}
 	}
+	mcu_data[6] = motor_data[6];
 	//核对返回值
 	if(motor_data[1]!=0x02)
 	{
@@ -107,7 +120,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
 	}
 	//应答
 	mcu_data[1] = 0xFF;
-	CAN_Send8byte(addr, 8, mcu_data);
+	CAN_Send8byte(mcu_data[6], 8, mcu_data);
 	sign_motor_state = 0 ;
 	return 0;//正常退出
 }
@@ -116,6 +129,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
   * @param  addr 电机地址
   * @retval 0->正常运行 1->电机失联 2->电机报错
   *	@add	需要提前配置好mcu_data 再调用这个函数发送
+  *	@add	两台电机的初始化不能同时进行，即不能将初始化放在两个线程里
   */
 static int8_t Motor_SetParam(uint8_t addr)
 {
@@ -153,44 +167,51 @@ static int8_t Motor_SetParam(uint8_t addr)
 }
 /**
   * @brief  配置电机
+  * @retval 0->正常运行 1->电机失联
   */
-void Init_Motor(uint8_t addr)
+int8_t Init_Motor(uint8_t addr)
 {
     //设置电机号
 	mcu_data[0] = 0x80;
     mcu_data[6] = addr;
 	//初速度
 	mcu_data[1] = UMI1_SPEED_INITIAL;
+	mcu_data[2] = 0;
 	Motor_NUM(UMI_SPEED_INITIAL*UMI_PRESCALER);
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//最大速度
 	mcu_data[1] = UMI1_SPEED_MAX;
+	mcu_data[2] = 0;
 	Motor_NUM(UMI_SPEED_MAX*UMI_PRESCALER);
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//匀速速度
 	mcu_data[1] = UMI1_SPEED_CONSTANT;
+	mcu_data[2] = 0;
 	Motor_NUM(UMI_SPEED_CONSTANT*UMI_PRESCALER);
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//复位速度
 	mcu_data[1] = UMI1_SPEED_RESET;
+	mcu_data[2] = 0;
 	Motor_NUM(UMI_SPEED_RESET*UMI_PRESCALER);
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//加速度
 	mcu_data[1] = UMI1_SPEED_ACC;
+	mcu_data[2] = 0;
 	Motor_NUM(UMI_SPEED_ACC*UMI_PRESCALER);
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//复位限制步数
 	mcu_data[1] = UMI1_RESET_STEP;
+	mcu_data[2] = 0;
 	Motor_NUM(UMI_RESET_STEP*UMI_PRESCALER);
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//是否超过光开关
 	mcu_data[1] = UMI1_OVERLIGHT;
 	mcu_data[2] = UMI_OVERLIGHT;
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//电机细分
 	mcu_data[1] = UMI1_PRESCALER;
 	mcu_data[2] = UMI_PRESCALER;
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	//软件使能
 	mcu_data[1] = UMI1_SOFT_EN;
 	mcu_data[2] = UMI_SOFT_EN;
@@ -199,8 +220,9 @@ void Init_Motor(uint8_t addr)
 	mcu_data[1] = UMI1_RESET_MAXSPEED;
 	mcu_data[2] = (UMI_RESET_MAXSPEED>>8);
 	mcu_data[3] = (UMI_RESET_MAXSPEED&0xFF);
-	if(Motor_SetParam(addr)!=0){return;}
+	if(Motor_SetParam(addr)!=0){return 1;}
 	U_Printf("Init_Motor: 电机初始化完成 \r\n");
+	return 0;
 }
 /**
   * @brief  检查光电管状态
@@ -233,4 +255,33 @@ int8_t Motor_CheckLight(uint8_t addr)
 		return 2;
 	}
 	return motor_data[2];
+}
+/**
+  * @brief  电机复位
+  */
+int8_t Motor_Reset(uint8_t addr1,uint8_t addr2)
+{
+	//复位，到光电管的地方会自动停下，STEP尽量大就可以
+	int8_t err=Motor_SendCmd(addr1, MOTOR_MODE_ACC, 3000);
+	if(err!=0)
+	{
+		return err;
+	}
+	err=Motor_SendCmd(addr2, MOTOR_MODE_ACC, -3000);
+	if(err!=0)
+	{
+		return err;
+	}
+	//等待两次回应
+	err=Motor_WaitAct();
+	if(err!=0)
+	{
+		return err;
+	}
+	err=Motor_WaitAct();
+	if(err!=0)
+	{
+		return err;
+	}
+	return 0;
 }

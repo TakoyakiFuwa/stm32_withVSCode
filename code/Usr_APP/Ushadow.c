@@ -39,8 +39,6 @@ void USR_Init(void)
   */
 void Start_Task(void* pvParameters)
 {
-    //电机(CAN)发送初始化参数
-    Init_Motor(0x0E);
     //指示灯，用于闪烁
     xTaskCreate(Task_Run,"Task_RUN",32,NULL,tskIDLE_PRIORITY+2,NULL);
     //监听串口收到的指令
@@ -57,6 +55,8 @@ void Start_Task(void* pvParameters)
 //    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
     //传送带2流程
 //    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
+    //电机X流程（两轴同时动作，各自等待装料完成）
+    xTaskCreate(Task_MotorXY,"MotorXY",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
     //错误处理
     xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+5,NULL);
   
@@ -124,16 +124,16 @@ void Task_Cmd(void* pvParameters)
         else if(COMMAND("MOTOR1"))
         {
             U_Printf("控制电机前进 \r\n");
-            Motor_SendCmd(0x04, 1, MOTOR_MODE_ACC, 2000);
+            Motor_SendCmd(UM_ADDRX,MOTOR_MODE_ACC, 2000);
         }
         else if(COMMAND("MOTOR0"))
         {
             U_Printf("控制电机后退 \r\n");
-            Motor_SendCmd(0x04, 0, MOTOR_MODE_ACC, 2000);
+            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_ACC, 2000);
         }
         else if(COMMAND("CHECK_LIGHT"))
         {
-            U_Printf("检查电机光电管状态为：[%d] \r\n",Motor_CheckLight(0x02));
+            U_Printf("检查电机光电管状态为：[%d] \r\n",Motor_CheckLight(UM_ADDRX));
         }
         else if(COMMAND("LOAD"))
         {
