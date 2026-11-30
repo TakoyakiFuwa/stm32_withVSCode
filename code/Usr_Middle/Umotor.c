@@ -67,9 +67,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
 		err_cnt++;
 		if(err_cnt>UM_TIMEOUT*10)
 		{
-#ifdef UD_Serial_LOG
-		U_Printf("Motor_SendCmd:电机失联 \r\n");
-#endif
+			U_Printf("Motor_SendCmd:电机失联 \r\n");
 			sign_motor_state = 1;
 			return 1;//电机失联
 		}
@@ -77,18 +75,14 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
 	//核对返回值
 	if(motor_data[1]!=0x03)
 	{
-#ifdef UD_Serial_LOG
 		U_Printf("Motor_SendCmd:电机报错 \r\n");
-#endif
 		sign_motor_state = 2;
 		return 2;//电机报错	
 	}
 	//地址不一致，报警报
 	if(motor_data[6]!=addr || motor_data[2]!=mcu_data[1])
 	{
-#ifdef UD_Serial_LOG
 		U_Printf("Motor_SendCmd:地址异常 \r\n");
-#endif
 	}
 
 	//等待电机执行完成
@@ -99,9 +93,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
 		err_cnt++;
 		if(err_cnt>UM_TIMEOUT*20)
 		{
-#ifdef UD_Serial_LOG
-		U_Printf("Motor_SendCmd:电机失联 \r\n");
-#endif
+			U_Printf("Motor_SendCmd:电机失联 \r\n");
 			sign_motor_state = 1;
 			return 1;//电机失联，重试
 		}
@@ -109,9 +101,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t dir,int8_t motor_mode,uint16_t step)
 	//核对返回值
 	if(motor_data[1]!=0x02)
 	{
-#ifdef UD_Serial_LOG
 		U_Printf("Motor_SendCmd:电机报错 \r\n");
-#endif
 		sign_motor_state = 2;
 		return 2;//电机报错	
 	}
@@ -139,11 +129,9 @@ static int8_t Motor_SetParam(uint8_t addr)
 	{//做失联判断
 		vTaskDelay(pdMS_TO_TICKS(100));
 		err_cnt++;
-		if(err_cnt>UM_TIMEOUT*10)
+		if(err_cnt>UM_TIMEOUT)
 		{		
-#ifdef UD_Serial_LOG
-		U_Printf("Init_Motor:电机失联 \r\n");
-#endif
+			U_Printf("Init_Motor:电机失联 \r\n");
 			sign_motor_state = 1;
 			return 1;//电机失联
 		}
@@ -151,18 +139,14 @@ static int8_t Motor_SetParam(uint8_t addr)
 	//核对电机的返回值
 	if(motor_data[1]!=0x03 || motor_data[2]!=mcu_data[1])
 	{
-#ifdef UD_Serial_LOG
 		U_Printf("Init_Motor:电机报错 \r\n");
-#endif
 		sign_motor_state = 2;
 		return 2;//电机报错
 	}
 		//地址不一致，报警报
 	if(motor_data[6]!=addr)
 	{
-#ifdef UD_Serial_LOG
 		U_Printf("Init_Motor:地址异常 \r\n");
-#endif
 	}
 	sign_motor_state = 0;
 	return 0;//正常退出
@@ -178,35 +162,35 @@ void Init_Motor(uint8_t addr)
 	//初速度
 	mcu_data[1] = UMI1_SPEED_INITIAL;
 	Motor_NUM(UMI_SPEED_INITIAL*UMI_PRESCALER);
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//最大速度
 	mcu_data[1] = UMI1_SPEED_MAX;
 	Motor_NUM(UMI_SPEED_MAX*UMI_PRESCALER);
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//匀速速度
 	mcu_data[1] = UMI1_SPEED_CONSTANT;
 	Motor_NUM(UMI_SPEED_CONSTANT*UMI_PRESCALER);
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//复位速度
 	mcu_data[1] = UMI1_SPEED_RESET;
 	Motor_NUM(UMI_SPEED_RESET*UMI_PRESCALER);
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//加速度
 	mcu_data[1] = UMI1_SPEED_ACC;
 	Motor_NUM(UMI_SPEED_ACC*UMI_PRESCALER);
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//复位限制步数
 	mcu_data[1] = UMI1_RESET_STEP;
 	Motor_NUM(UMI_RESET_STEP*UMI_PRESCALER);
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//是否超过光开关
 	mcu_data[1] = UMI1_OVERLIGHT;
 	mcu_data[2] = UMI_OVERLIGHT;
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//电机细分
 	mcu_data[1] = UMI1_PRESCALER;
 	mcu_data[2] = UMI_PRESCALER;
-	Motor_SetParam(addr);
+	if(Motor_SetParam(addr)!=0){return;}
 	//软件使能
 	mcu_data[1] = UMI1_SOFT_EN;
 	mcu_data[2] = UMI_SOFT_EN;
@@ -215,10 +199,8 @@ void Init_Motor(uint8_t addr)
 	mcu_data[1] = UMI1_RESET_MAXSPEED;
 	mcu_data[2] = (UMI_RESET_MAXSPEED>>8);
 	mcu_data[3] = (UMI_RESET_MAXSPEED&0xFF);
-	Motor_SetParam(addr);
-#ifdef UD_Serial_LOG
+	if(Motor_SetParam(addr)!=0){return;}
 	U_Printf("Init_Motor: 电机初始化完成 \r\n");
-#endif
 }
 /**
   * @brief  检查光电管状态
@@ -238,9 +220,7 @@ int8_t Motor_CheckLight(uint8_t addr)
 		err_cnt++;
 		if(err_cnt>UM_TIMEOUT*10)
 		{		
-#ifdef UD_Serial_LOG
-		U_Printf("Motor_CheckLight:电机失联 \r\n");
-#endif
+			U_Printf("Motor_CheckLight:电机失联 \r\n");
 			sign_motor_state = 1;
 			return 2;//电机失联，重试
 		}
@@ -248,9 +228,7 @@ int8_t Motor_CheckLight(uint8_t addr)
 	//核对电机的返回值
 	if(motor_data[1]!=0x04)
 	{
-#ifdef UD_Serial_LOG
 		U_Printf("Motor_CheckLight:电机报错 \r\n");
-#endif
 		sign_motor_state = 2;
 		return 2;
 	}

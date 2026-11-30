@@ -53,10 +53,13 @@
 ENTRY(Reset_Handler)
 
 /* Specify the memory areas */
+/* 注意：最后一页 Flash(0x0800FC00~0x0800FFFF)用于掉电保存参数，
+ *       所以这里给程序的 FLASH 只留 63K，避免代码占用参数页。
+ *       对应 Usr_Driver/Uflash.h 中的 UFLASH_PAGE_ADDR。 */
 MEMORY
 {
 RAM (xrw)      : ORIGIN = 0x20000000, LENGTH = 20K
-FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 64K
+FLASH (rx)      : ORIGIN = 0x8000000, LENGTH = 63K
 }
 
 /* Highest address of the user mode stack */

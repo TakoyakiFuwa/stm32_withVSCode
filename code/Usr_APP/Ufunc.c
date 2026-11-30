@@ -151,7 +151,6 @@ void Task_Error(void* pvParameters)
 		UD_BELT1_SET(UD_OFF);
 		UD_BELT2_SET(UD_OFF);
             //串口输出日志
-#ifdef UD_Serial_LOG
         U_Printf("异常退出，代码[%d]:",sign_run);
         switch(sign_run)
         {
@@ -160,7 +159,6 @@ void Task_Error(void* pvParameters)
             case 3:U_Printf("传送带异常 \r\n");break;
             default:U_Printf("异常退出代码 \r\n");
         }
-#endif
         //根据sign_run对错误进行处理
 		if(sign_run==3)
 		{

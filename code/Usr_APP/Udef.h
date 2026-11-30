@@ -30,6 +30,8 @@
 extern int8_t sign_motor_state;
 #define UM_MAX_ERR      5  //电机最大报错次数，连续报错超过改数值进入错误状态
 #define UM_TIMEOUT      20 //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
+extern uint16_t UM_X[];
+extern uint16_t UM_Y[];
 
 /*  报错间隔  */
 #define UD_ERR_ReCheck     30 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
@@ -38,19 +40,19 @@ extern int8_t sign_motor_state;
 
 
 /*  电机控制参数  */
-#define UMI_SPEED_INITIAL   200		//初速度 
-#define UMI_SPEED_MAX       720		//最大速度	
-#define UMI_SPEED_CONSTANT  300		//匀速
-#define UMI_SPEED_RESET		30		//复位速度
-#define UMI_SPEED_ACC		120		//加速度
-#define UMI_RESET_STEP		60		//复位限制步数
-#define UMI_OVERLIGHT		2		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
-#define UMI_PRESCALER		10		//电机细分
-//#define UMI_GROUPADDR		--		//组地址
-#define UMI_SOFT_EN			1		//软件使能位	0-不使能，1-使能
-#define UMI_STOPMODE		   1		//减速模式		0-急停，1-减速停止（根据运行模式）
+#define UMI_SPEED_INITIAL     200		//初速度 
+#define UMI_SPEED_MAX         720		//最大速度	
+#define UMI_SPEED_CONSTANT    300		//匀速
+#define UMI_SPEED_RESET		   30		//复位速度
+#define UMI_SPEED_ACC		   120		//加速度
+#define UMI_RESET_STEP		   60		//复位限制步数
+#define UMI_OVERLIGHT		   2		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
+#define UMI_PRESCALER		   10		//电机细分
+//#define UMI_GROUPADDR		   --		//组地址
+#define UMI_SOFT_EN			   1		//软件使能位	0-不使能，1-使能
+#define UMI_STOPMODE		      1		//减速模式		0-急停，1-减速停止（根据运行模式）
 //#define ------					//功能位/高低电平
-#define UMI_RESET_MAXSPEED	60		//电机快速复位最大速度
+#define UMI_RESET_MAXSPEED	   60		//电机快速复位最大速度
 //#define ------					//电机组中编号
 
 

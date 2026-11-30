@@ -163,8 +163,12 @@ static void U_SendBinary(uint32_t binary)
   *         %b %B        二进制（带0b前缀）
   *         %%           输出一个'%'
   */
+#include "Udef.h"
 void U_Printf(const char* words, ...)
 {
+#ifndef UD_Serial_LOG
+    return;
+#endif
     if (words == NULL)
     {
         return;

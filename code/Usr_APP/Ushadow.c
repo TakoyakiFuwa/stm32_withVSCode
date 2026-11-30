@@ -12,6 +12,7 @@
 /*  底层驱动  */
 #include "Ucan.h"
 #include "Uinput.h"
+#include "Uflash.h"
 /*  中间层  */
 #include "Uprintf.h"
 #include "Umotor.h"
@@ -25,6 +26,8 @@ void USR_Init(void)
 {
     //串口 RX
     U_RxStart();
+    //掉电参数区Flash初始化（把参数页读入RAM缓存）
+    Init_UFlash();
     //输出用的电平初始化
     Init_Output();
     //电机(CAN)发送初始化参数
@@ -37,7 +40,7 @@ void USR_Init(void)
 void Start_Task(void* pvParameters)
 {
     //电机(CAN)发送初始化参数
-    Init_Motor(0x04);
+    Init_Motor(0x0E);
     //指示灯，用于闪烁
     xTaskCreate(Task_Run,"Task_RUN",32,NULL,tskIDLE_PRIORITY+2,NULL);
     //监听串口收到的指令
@@ -137,6 +140,17 @@ void Task_Cmd(void* pvParameters)
             U_Printf("装载sign_load，表示装料结束，传送带继续运行 \r\n（将盒子退出工作区）\r\n");
             vTaskDelay(pdMS_TO_TICKS(1000));
             sign_load = 1;
+        }
+        else if(COMMAND("FLASH_IN"))
+        {
+            UFlash_Write(0, 0x1234);
+            UFlash_Write(1, 0xABCD);
+            UFlash_Write(20, 0x8899);
+            U_Printf("FLASH写入完成 \r\n");
+        }
+        else if(COMMAND("FLASH_OUT"))
+        {
+            U_Printf("FLASH读出:[%h]、[%h]、[%h]",UFlash_Read(0),UFlash_Read(1),UFlash_Read(20));
         }
         //传送带气缸
         else if(COMMAND("CYL11_ON")){U_Printf("CYL11_ON \r\n");UD_B1_SetCYL1(UD_CYL_ON);}

@@ -60,9 +60,7 @@ int8_t Ubelt1_In(void)
 	UD_B1_SetCYL4(UD_ON);
 
 
-	#ifdef UD_Serial_LOG
-		U_Printf("Belt1: 等待盒子1到达传感器2 \r\n");
-	#endif
+	U_Printf("Belt1: 等待盒子1到达传感器2 \r\n");
 	//传送带运行
 	UD_BELT1_SET(UD_ON);
 		//盒子1到达传感器2 因为可能出现盒子1与盒子2距离较远的情况，不用判断盒子2是否到达传感器1
@@ -97,9 +95,7 @@ int8_t Ubelt1_In(void)
 	}
 
 
-	#ifdef UD_Serial_LOG
-		U_Printf("Belt1: 等待盒子1到达指定位置 \r\n");
-	#endif
+	U_Printf("Belt1: 等待盒子1到达指定位置 \r\n");
 	//盒子1到达传感器
 		//关闭气缸1，使盒子2继续前进
 	UD_B1_SetCYL1(UD_OFF);
@@ -129,9 +125,7 @@ int8_t Ubelt1_In(void)
 	}
 	
 
-	#ifdef UD_Serial_LOG
-		U_Printf("Belt1: 等待盒子2到达指定位置 \r\n");
-	#endif
+	U_Printf("Belt1: 等待盒子2到达指定位置 \r\n");
 	//等待盒子2到达位置
 	timeout = 0;
 	while(sign_b1_sen2!=1)
@@ -163,9 +157,7 @@ int8_t Ubelt1_In(void)
 	}
 
 
-	#ifdef UD_Serial_LOG
-		U_Printf("Belt1: 进入流程结束 \r\n");
-	#endif
+	U_Printf("Belt1: 进入流程结束 \r\n");
 	//进入流程结束，关闭传送带，用气缸1限位盒子3
 	UD_B1_SetCYL1(UD_ON);
 	UD_BELT1_SET(UD_OFF);
@@ -190,9 +182,7 @@ int8_t Ubelt1_Out(void)
 	UD_B1_SetCYL3(UD_OFF);
 	UD_B1_SetCYL4(UD_OFF);
 	UD_BELT1_SET(UD_ON);
-	#ifdef UD_Serial_LOG
-		U_Printf("Belt1: 等待盒子1与盒子2离开填充区 \r\n");
-	#endif
+	U_Printf("Belt1: 等待盒子1与盒子2离开填充区 \r\n");
 	//等待盒子1和盒子2出去
 	uint16_t time_out_sign = 0;
 	while(sign_b1_sen2==1 || sign_b1_sen3==1 || sign_b1_sen4==1)
@@ -207,9 +197,7 @@ int8_t Ubelt1_Out(void)
 		if(sign_run!=1)
 		{return -1;}
 	}
-	#ifdef UD_Serial_LOG
-		U_Printf("Belt1: 一个流程结束，即将开始下一个流程 \r\n");
-	#endif
+	U_Printf("Belt1: 一个流程结束，即将开始下一个流程 \r\n");
 	//退出，此时盒子1和盒子2已离开，传送带仍然运行，盒子3被气缸1限位
 	sign_belt1_state = 4;
 	return 0;

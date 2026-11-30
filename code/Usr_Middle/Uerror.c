@@ -36,11 +36,9 @@ static void ErrLog_Belt(int8_t belt_index)
 void Err_Belt(void)
 {
     //串口输出调试信息
-#ifdef UD_Serial_LOG
     U_Printf("传送带异常 \r\n");
     ErrLog_Belt(1);
     ErrLog_Belt(2);
-#endif
     //其他内容等屏幕驱动写好了再处理
 
 }
