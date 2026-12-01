@@ -10,6 +10,8 @@
 #define UD_Serial_LOG      1
 /*  串口指示输入信号  */
 extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
+/*  报错间隔  */
+#define UD_ERR_ReCheck     40 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
 
 /*
  *       线程间的信号量
@@ -17,13 +19,21 @@ extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
 /*  线程控制  */
    //信号量
 extern int8_t sign_run;          //运行状态，1正常运行
-extern int8_t sign_load;         //装载状态，0未装载完成 1~6当前装载的数量 7完成装载
-extern int8_t sign_load_motorXY; //限位电机XY是否运行到指定位置 0->还没到位 1->准备就绪
    //状态量
 extern int8_t sign_belt1_state;  //两条传送带的状态 0正常
 extern int8_t sign_belt2_state;
 extern int8_t sign_motor_state;  //电机的状态 0正常
 extern uint8_t err_motor_addr;   //异常电机的地址
+extern int8_t sign_jxs_state;    //机械手状态 0正常
+
+/*
+ *       地址
+ */
+/*  电机  */
+#define UM_ADDRX        0x0E  //限位电机XY的CAN地址
+#define UM_ADDRY        0x04
+/*  机械手  */
+#define UH_ADDR         0x56     //与机械手电路板交互的CAN地址
 
 /*
  *       软件参数
@@ -37,16 +47,13 @@ extern uint8_t err_motor_addr;   //异常电机的地址
 #define Ub_CYLOFFTIME	500	//重复开关气缸时，释放气缸的时间ms
 #define Ub_CYLONTIME	   500	//重复开关气缸时，启用气缸的时间ms
 /*  电机  */
-#define UM_ADDRX        0x0E  //限位电机XY的CAN地址
-#define UM_ADDRY        0x04
 #define UM_TIMEOUT      10    //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
 #define UM_LIGHT_COVERED   1  //光电管发送UM_LIGHT_COVERED时为到达位置
 extern int16_t UM_X[];        //限位电机XY的6次指定位置
 extern int16_t UM_Y[];
 /*  机械手  */
-#define UH_ADDR      0x01     //与机械手电路板交互的CAN地址
-/*  报错间隔  */
-#define UD_ERR_ReCheck     40 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
+#define UH_INDEX        1     //控制吸管下落的序号
+#define UH_SIGN         0xFF  //“准备好”状态时的JXS_GET()返回值
 
 /*
  *    电机参数

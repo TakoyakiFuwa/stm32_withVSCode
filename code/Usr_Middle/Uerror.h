@@ -4,5 +4,6 @@
 
 void Err_Belt(void);
 void Err_MotorXY(void);
+void Err_JXS(void);
 
 #endif

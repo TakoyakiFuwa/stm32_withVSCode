@@ -42,7 +42,6 @@ void Err_Belt(void)
     //其他内容等屏幕驱动写好了再处理
 
 }
-
 //      0 当前无指令
 //      1 失联
 //      2 电机报错次数过多
@@ -57,5 +56,17 @@ void Err_MotorXY(void)
     case 1:U_Printf("电机失联 \r\n");break;
     case 2:U_Printf("电机报错 \r\n");break;
     case 3:U_Printf("电机无法复位、或光电管异常 \r\n");break;
+    }
+}
+//0->正常运行
+//1->失联
+//2->返回值错误
+void Err_JXS(void)
+{
+    switch(sign_jxs_state)
+    {
+    case 0:U_Printf("机械手正常运行，此时不应该报错 \r\n");break;
+    case 1:U_Printf("机械手失联 \r\n");break;
+    case 2:U_Printf("机械手返回值错误 \r\n");break;
     }
 }

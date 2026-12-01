@@ -2,6 +2,7 @@
 /*  宏定义  */
 #include "Udef.h"
 /*  STM32库  */
+#include "Ujxs.h"
 #include "projdefs.h"
 #include "stm32f1xx_hal_gpio.h"
 #include "stm32f1xx_hal_uart.h"
@@ -17,12 +18,17 @@
 #include "Ubelt.h"      //传送带控制
 #include "Uerror.h"     //错误处理
 #include "Umotor.h"     //电机控制
+#include "Ujxs.h"
 
 // 0->填充还未开始/完成             
 // 1->传送带流程完成                
 // 2~6->机械手装料流程中
 // 7->填充已完成，可以进行传送带流程
 int8_t sign_load = 0;
+/*  现在的装载情况，用于限位电机通知机械手  */
+//由限位电机置位，机械手复位
+//0->限位电机XY未准备好 1->当前位置就绪，机械手可以运行
+int8_t sign_load_motorXY; //限位电机XY是否运行到指定位置 0->还没到位 1->准备就绪
 
 /**
   * @brief  指示灯(Heart)线程
@@ -225,6 +231,7 @@ void Task_MotorY(void* pvParameters)
         vTaskDelay(pdMS_TO_TICKS(50));
     }
     sign_load_motorX = 0;
+    //主运行线程
     while(1)
     {
         vTaskDelay(pdMS_TO_TICKS(500));
@@ -234,7 +241,7 @@ void Task_MotorY(void* pvParameters)
         }
         //移动到点1
         Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, UM_Y[0]);
-            //Y轴完成
+            //Y轴完成，通知Task_MotorX
         sign_load_motorY = 1;
         for(int i=2;i<=6;i++)
         {
@@ -249,7 +256,7 @@ void Task_MotorY(void* pvParameters)
                 sign_run=4;
                 break;
             }
-                //等待Y轴完成
+                //Y轴完成，通知Task_MotorX
             sign_load_motorY = 1;
         }
         while(sign_load!=7||sign_run!=1)
@@ -265,6 +272,48 @@ void Task_MotorY(void* pvParameters)
             vTaskDelay(pdMS_TO_TICKS(50));
         }
         sign_load_motorX = 0;
+    }
+}
+/**
+  * @brief  机械手
+  */
+void Task_JXS(void* pvParameters)
+{
+    while(1)
+    {
+        vTaskDelay(pdMS_TO_TICKS(50));
+        //等待传送带完成
+        while(sign_load!=1||sign_run!=1)//等待限位电机XY、传送带完成
+        {
+            continue;
+        }
+            //此时sign_load=1
+        for(int i=0;i<6;i++)
+        {
+            //等待限位电机XY完成
+            while(sign_load_motorXY!=1||sign_run!=1)
+            {
+                vTaskDelay(pdMS_TO_TICKS(50));
+            }
+            sign_load_motorXY = 0;
+            //等待机械手到位
+            uint8_t jxs_sign = UH_SIGN-1;
+            while(sign_run!=1||jxs_sign!=UH_SIGN)
+            {
+                if(JXS_Get(&jxs_sign)!=0)
+                {//机械手异常
+                    sign_run = 5;
+                }
+                vTaskDelay(pdMS_TO_TICKS(50));
+            }
+            //控制吸管下落
+            if(JXS_Set(UH_INDEX, VA_ON)!=0)
+            {//机械手异常
+                sign_run = 5;
+            }
+            sign_load++;
+        }
+        //循环结束，sign_load=7;
     }
 }
 /**
@@ -290,6 +339,7 @@ void Task_Error(void* pvParameters)
             case 2:U_Printf("急停按钮控制 \r\n");break;
             case 3:U_Printf("传送带异常 \r\n");break;
             case 4:U_Printf("限位电机XY异常 \r\n");break;
+            case 5:U_Printf("机械手异常 \r\n");break;
             default:U_Printf("异常退出代码 \r\n");
         }
         
@@ -301,6 +351,10 @@ void Task_Error(void* pvParameters)
         if(sign_run==4)
         {//限位XY步进电机错误
             Err_MotorXY();
+        }
+        if(sign_run==5)
+        {//机械手异常
+            Err_JXS();
         }
         //等待后续屏幕接口处理好了之后进行补充
 		

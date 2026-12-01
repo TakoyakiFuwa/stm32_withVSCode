@@ -16,6 +16,7 @@
 /*  中间层  */
 #include "Uprintf.h"
 #include "Umotor.h"
+#include "Ujxs.h"
 /*  具体操作函数  */
 #include "Ufunc.h"
 
@@ -59,16 +60,16 @@ void Start_Task(void* pvParameters)
     //信号输入
     xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+4,NULL);
     //传送带1/2流程
-    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
-    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
+//    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
+//    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
     //电机X/Y流程
-    if(Init_Motor(UM_ADDRX)!=0){sign_run=4;}
+//    if(Init_Motor(UM_ADDRX)!=0){sign_run=4;}
     vTaskDelay(pdMS_TO_TICKS(50));
-    if(Init_Motor(UM_ADDRY)!=0){sign_run=4;}
+//    if(Init_Motor(UM_ADDRY)!=0){sign_run=4;}
     vTaskDelay(pdMS_TO_TICKS(50));
-    xTaskCreate(Task_MotorX,"MotorX",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
-    xTaskCreate(Task_MotorY,"MotorY",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
-  
+//    xTaskCreate(Task_MotorX,"MotorX",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
+//    xTaskCreate(Task_MotorY,"MotorY",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
+    xTaskCreate(Task_JXS,"JXS",64,NULL,tskIDLE_PRIORITY+1,NULL);
     
     //删除自身线程
     vTaskDelete(NULL);

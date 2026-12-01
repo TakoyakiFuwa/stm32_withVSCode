@@ -10,6 +10,8 @@ void Task_Belt2(void* pvParameters);
 //限位电机XY
 void Task_MotorX(void* pvParameters);
 void Task_MotorY(void* pvParameters);
+//机械手
+void Task_JXS(void* pvParameters);
 //一键开关 Start&STOP
 void Task_Switch(void* pvParameters);
 //错误处理
