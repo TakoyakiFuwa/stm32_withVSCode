@@ -81,6 +81,10 @@ void Task_Belt1(void* pvParameters)
             sign_load_belt1 = 0;
             sign_load_belt2 = 0;
         }
+        while(sign_load!=1||sign_run!=1)
+        {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
 		//传送带操作已结束，等待装料完成
 		while(sign_load!=7)
 		{
@@ -130,6 +134,10 @@ void Task_Belt2(void* pvParameters)
             sign_load_belt1 = 0;
             sign_load_belt2 = 0;
         }
+        while(sign_load!=1||sign_run!=1)
+        {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
 		//传送带操作已结束，等待装料完成
 		while(sign_load!=7)
 		{
@@ -173,7 +181,11 @@ void Task_MotorX(void* pvParameters)
             continue;
         }
         //移动到点1
-        Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, UM_X[0]);
+        if(Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, UM_X[0])!=0)
+        {
+            sign_run=4;
+            continue;
+        }
             //等待Y轴完成后置标志位
         while(sign_load_motorY==0)
         {
@@ -240,7 +252,11 @@ void Task_MotorY(void* pvParameters)
             continue;
         }
         //移动到点1
-        Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, UM_Y[0]);
+        if(Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, UM_Y[0])!=0)
+        {
+            sign_run=4;
+            continue;
+        }
             //Y轴完成，通知Task_MotorX
         sign_load_motorY = 1;
         for(int i=2;i<=6;i++)
@@ -285,7 +301,7 @@ void Task_JXS(void* pvParameters)
         //等待传送带完成
         while(sign_load!=1||sign_run!=1)//等待限位电机XY、传送带完成
         {
-            continue;
+            vTaskDelay(pdMS_TO_TICKS(50));
         }
             //此时sign_load=1
         for(int i=0;i<6;i++)

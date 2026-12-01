@@ -197,7 +197,7 @@ int8_t Ubelt1_Out(void)
 			sign_belt1_state = 2;
 			return 2;
 		}
-		vTaskDelay(pdMS_TO_TICKS(100));
+		vTaskDelay(pdMS_TO_TICKS(1000));
 		if(sign_run!=1)
 		{return -1;}
 	}

@@ -54,6 +54,7 @@ int8_t JXS_Set(int8_t index,int8_t VA_XX)
         if(err_cnt++>=300)
         {
             U_Printf("机械手：失联 \r\n");
+            sign_jxs_state = 1;
             return 1;
         }
         vTaskDelay(pdMS_TO_TICKS(10));
@@ -64,9 +65,11 @@ int8_t JXS_Set(int8_t index,int8_t VA_XX)
         if(jxs_data[i]!=data[i])
         {
             U_Printf("机械手：返回值异常 \r\n");
+            sign_jxs_state = 2;
             return 2;
         }
     }
+    sign_jxs_state = 0;
     return 0;
 }
 /** 
@@ -83,6 +86,7 @@ int8_t JXS_Get(uint8_t* data)
     {
         if(err_cnt++>=300)
         {//失联
+            sign_jxs_state = 1;
             return 1;
         }
         vTaskDelay(pdMS_TO_TICKS(10));
@@ -91,5 +95,6 @@ int8_t JXS_Get(uint8_t* data)
     if(jxs_data[1]!='H'){return 2;}
     if(jxs_data[2]!='S'){return 2;}
     *data = jxs_data[3];
+    sign_jxs_state = 0;
     return 0;
 }

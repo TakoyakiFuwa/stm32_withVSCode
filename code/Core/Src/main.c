@@ -128,7 +128,7 @@ int main(void)
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
   //Start_Task只负责创建其他线程然后删除自身，栈大小定义见Udef.h（与Ushadow.c保持一致）
-  xTaskCreate(Start_Task,"Start",UD_STACK_START,NULL,tskIDLE_PRIORITY+2,NULL);
+  xTaskCreate(Start_Task,"Start",128,NULL,tskIDLE_PRIORITY+2,NULL);
 
   /* USER CODE END RTOS_THREADS */
 

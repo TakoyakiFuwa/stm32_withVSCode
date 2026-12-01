@@ -119,7 +119,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t step)
 	//应答
 	mcu_data[1] = 0xFF;
 	CAN_Send8byte(mcu_data[6], 8, mcu_data);
-	sign_motor_state = 0 ;
+//	sign_motor_state = 0 ;
 	return 0;//正常退出
 }
 /**
@@ -157,7 +157,7 @@ static int8_t Motor_SetParam(uint8_t addr,uint8_t* mcu_data)
 		err_motor_addr = addr;
 		return 2;//电机报错
 	}
-	sign_motor_state = 0;
+//	sign_motor_state = 0;
 	return 0;//正常退出
 }
 /**

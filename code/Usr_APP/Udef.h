@@ -75,19 +75,6 @@ extern int16_t UM_Y[];
 //#define ------					//电机组中编号
 
 /*
- *       线程栈大小（单位：字，1字 = 4 字节，即 usStackDepth）
- */
-#define UD_STACK_START      128   //384字节，实测约200字节：创建其他线程后删除自身
-#define UD_STACK_RUN        64   //256字节，实测约152字节：指示灯闪烁
-#define UD_STACK_CMD        96   //384字节，实测约248字节：串口指令解析 + U_Printf
-#define UD_STACK_TEST       64   //256字节，实测约168字节：测试线程（目前只延时）
-#define UD_STACK_INPUT_LOG  96   //384字节，实测约248字节：信号变化经串口输出
-#define UD_STACK_INPUT      64   //256字节，实测约152字节：轮询GPIO输入
-#define UD_STACK_BELT       128  //512字节，实测约288字节：传送带流程 + U_Printf
-#define UD_STACK_MOTOR      128  //512字节，实测约288字节：电机流程 + Motor_Reset/SendCmd 嵌套 + U_Printf
-#define UD_STACK_ERROR      96   //384字节，实测约256字节：错误处理，内部嵌套调用U_Printf
-
-/*
  *       电路板引脚映射
  */
 /* 电路板指示灯 */
