@@ -149,10 +149,8 @@ int8_t sign_load_motorY = 0;
 void Task_MotorX(void* pvParameters)
 {
     //复位
-    if(sign_run==1)
-    {
-        if(Motor_Reset(UM_ADDRX)!=0){sign_run=4;}
-    }
+    while(sign_run!=1){vTaskDelay(pdMS_TO_TICKS(50));}
+    if(Motor_Reset(UM_ADDRX)!=0){sign_run=4;}
     //电机同步
     sign_load_motorX = 1;
     while(sign_load_motorY!=1)
@@ -218,10 +216,8 @@ void Task_MotorX(void* pvParameters)
 void Task_MotorY(void* pvParameters)
 {
     //复位
-    if(sign_run==1)
-    {
-        if(Motor_Reset(UM_ADDRY)!=0){sign_run=4;}
-    }
+    while(sign_run!=1){vTaskDelay(pdMS_TO_TICKS(50));}
+    if(Motor_Reset(UM_ADDRY)!=0){sign_run=4;}
     //电机同步
     sign_load_motorY = 1;
     while(sign_load_motorX!=1)
@@ -319,6 +315,36 @@ void Task_Error(void* pvParameters)
 			vTaskDelay(pdMS_TO_TICKS(100));
 		}
 	}
+}
+/**
+  * @brief  一键开关
+  */
+void Task_Switch(void* pvParameters)
+{
+    while(1)
+    {
+        vTaskDelay(pdMS_TO_TICKS(100));
+        if(HAL_GPIO_ReadPin(UD_GPIO_START, UD_PIN_START)==GPIO_PIN_RESET)
+        {
+            if(sign_run==2)
+            {
+                sign_run = 1;
+            }
+            vTaskDelay(pdMS_TO_TICKS(100));
+            while(HAL_GPIO_ReadPin(UD_GPIO_START, UD_PIN_START)==GPIO_PIN_RESET)
+            {
+                vTaskDelay(pdMS_TO_TICKS(100));
+            }
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+        if(HAL_GPIO_ReadPin(UD_GPIO_STOP, UD_PIN_STOP)==GPIO_PIN_RESET)
+        {//不用去抖
+            if(sign_run==1)
+            {
+                sign_run=2;
+            }
+        }
+    }
 }
 /**
   * @brief  测试线程

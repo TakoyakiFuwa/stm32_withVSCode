@@ -46,6 +46,10 @@ void Start_Task(void* pvParameters)
     xTaskCreate(Task_Cmd,"Cmd",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //监听CAN收到的内容
     xTaskCreate(Task_Cmd_CAN,"CAN",128,NULL,tskIDLE_PRIORITY+3,NULL);
+    //错误处理
+    xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+2,NULL);
+    //一键开关
+    xTaskCreate(Task_Switch,"Switch",64,NULL,tskIDLE_PRIORITY+3,NULL);
     //用于测试的线程
     xTaskCreate(Task_Test,"Test",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //通过串口输出读取到的信号信息
@@ -64,8 +68,6 @@ void Start_Task(void* pvParameters)
     vTaskDelay(pdMS_TO_TICKS(50));
     xTaskCreate(Task_MotorX,"MotorX",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
     xTaskCreate(Task_MotorY,"MotorY",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
-    //错误处理
-    xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+2,NULL);
   
     
     //删除自身线程
@@ -134,7 +136,7 @@ void Task_Cmd(void* pvParameters)
             else
             {
                 U_Printf("暂停运行，暂停代码为急停按键触发 \r\n");
-                sign_run = -1;
+                sign_run = 2;
             }
         }
         //传送带1（必须放在"电机调试MOTOR1"之前：COMMAND()是前缀匹配，
