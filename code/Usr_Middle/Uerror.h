@@ -3,5 +3,6 @@
 #include "stdint.h"
 
 void Err_Belt(void);
+void Err_MotorXY(void);
 
 #endif

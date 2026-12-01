@@ -10,7 +10,7 @@
 //电机参数初始化
 int8_t Init_Motor(uint8_t motor_index);
 //向电机发送指令（加减速运行）
-int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step);
+int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t step);
 //检查光电管状态
 int8_t Motor_CheckLight(uint8_t addr);
 //电机复位

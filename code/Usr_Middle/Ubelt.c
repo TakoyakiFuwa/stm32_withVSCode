@@ -176,6 +176,10 @@ int8_t Ubelt1_In(void)
   */
 int8_t Ubelt1_Out(void)
 {
+	while(sign_run!=1)
+	{
+		vTaskDelay(pdMS_TO_TICKS(100));
+	}
 	sign_belt1_state = 1;
 	//释放限位气缸2、3、4，启用传送带
 	UD_B1_SetCYL2(UD_OFF);

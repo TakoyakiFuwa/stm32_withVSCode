@@ -37,6 +37,7 @@ void USR_Init(void)
 /**
   * @brief  创建其他线程的线程 
   */
+extern int8_t sign_load;
 void Start_Task(void* pvParameters)
 {
     //指示灯，用于闪烁
@@ -54,8 +55,8 @@ void Start_Task(void* pvParameters)
     //信号输入
     xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+4,NULL);
     //传送带1/2流程
-//    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
-//    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
+    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
+    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
     //电机X/Y流程
     if(Init_Motor(UM_ADDRX)!=0){sign_run=4;}
     vTaskDelay(pdMS_TO_TICKS(50));
@@ -64,7 +65,7 @@ void Start_Task(void* pvParameters)
     xTaskCreate(Task_MotorX,"MotorX",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
     xTaskCreate(Task_MotorY,"MotorY",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
     //错误处理
-    xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+5,NULL);
+    xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+2,NULL);
   
     
     //删除自身线程
@@ -124,9 +125,17 @@ void Task_Cmd(void* pvParameters)
         //重置运行状态
         else if(COMMAND("RUN"))
         {
-            U_Printf("解除错误，继续运行 \r\n");
-            vTaskDelay(pdMS_TO_TICKS(1000));
-            sign_run = 1;
+            if(sign_run!=1)
+            {
+                U_Printf("解除错误，继续运行 \r\n");
+                vTaskDelay(pdMS_TO_TICKS(1000));
+                sign_run = 1;
+            }
+            else
+            {
+                U_Printf("暂停运行，暂停代码为急停按键触发 \r\n");
+                sign_run = -1;
+            }
         }
         //传送带1（必须放在"电机调试MOTOR1"之前：COMMAND()是前缀匹配，
         //否则输入MOTOR1_ON会被COMMAND("MOTOR1")先吃掉，变成让X轴走2000步）
@@ -174,22 +183,22 @@ void Task_Cmd(void* pvParameters)
             U_Printf("FLASH读出:[%h]、[%h]、[%h]",UFlash_Read(0),UFlash_Read(1),UFlash_Read(20));
         }
         //传送带气缸
-        else if(COMMAND("CYL11_ON")){U_Printf("CYL11_ON \r\n");UD_B1_SetCYL1(UD_CYL_ON);}
-        else if(COMMAND("CYL12_ON")){U_Printf("CYL12_ON \r\n");UD_B1_SetCYL2(UD_CYL_ON);}
-        else if(COMMAND("CYL13_ON")){U_Printf("CYL13_ON \r\n");UD_B1_SetCYL3(UD_CYL_ON);}
-        else if(COMMAND("CYL14_ON")){U_Printf("CYL14_ON \r\n");UD_B1_SetCYL4(UD_CYL_ON);}
-        else if(COMMAND("CYL11_OFF")){U_Printf("CYL11_OFF \r\n");UD_B1_SetCYL1(UD_CYL_OFF);}
-        else if(COMMAND("CYL12_OFF")){U_Printf("CYL12_OFF \r\n");UD_B1_SetCYL2(UD_CYL_OFF);}
-        else if(COMMAND("CYL13_OFF")){U_Printf("CYL13_OFF \r\n");UD_B1_SetCYL3(UD_CYL_OFF);}
-        else if(COMMAND("CYL14_OFF")){U_Printf("CYL14_OFF \r\n");UD_B1_SetCYL4(UD_CYL_OFF);}
-        else if(COMMAND("CYL21_ON")){U_Printf("CYL21_ON \r\n");UD_B2_SetCYL1(UD_CYL_ON);}
-        else if(COMMAND("CYL22_ON")){U_Printf("CYL22_ON \r\n");UD_B2_SetCYL2(UD_CYL_ON);}
-        else if(COMMAND("CYL23_ON")){U_Printf("CYL23_ON \r\n");UD_B2_SetCYL3(UD_CYL_ON);}
-        else if(COMMAND("CYL24_ON")){U_Printf("CYL24_ON \r\n");UD_B2_SetCYL4(UD_CYL_ON);}
-        else if(COMMAND("CYL21_OFF")){U_Printf("CYL21_OFF \r\n");UD_B2_SetCYL1(UD_CYL_OFF);}
-        else if(COMMAND("CYL22_OFF")){U_Printf("CYL22_OFF \r\n");UD_B2_SetCYL2(UD_CYL_OFF);}
-        else if(COMMAND("CYL23_OFF")){U_Printf("CYL23_OFF \r\n");UD_B2_SetCYL3(UD_CYL_OFF);}
-        else if(COMMAND("CYL24_OFF")){U_Printf("CYL24_OFF \r\n");UD_B2_SetCYL4(UD_CYL_OFF);}
+        else if(COMMAND("CYL11_ON")){U_Printf("CYL11_ON \r\n");UD_B1_SetCYL1(UD_ON);}
+        else if(COMMAND("CYL12_ON")){U_Printf("CYL12_ON \r\n");UD_B1_SetCYL2(UD_ON);}
+        else if(COMMAND("CYL13_ON")){U_Printf("CYL13_ON \r\n");UD_B1_SetCYL3(UD_ON);}
+        else if(COMMAND("CYL14_ON")){U_Printf("CYL14_ON \r\n");UD_B1_SetCYL4(UD_ON);}
+        else if(COMMAND("CYL11_OFF")){U_Printf("CYL11_OFF \r\n");UD_B1_SetCYL1(UD_OFF);}
+        else if(COMMAND("CYL12_OFF")){U_Printf("CYL12_OFF \r\n");UD_B1_SetCYL2(UD_OFF);}
+        else if(COMMAND("CYL13_OFF")){U_Printf("CYL13_OFF \r\n");UD_B1_SetCYL3(UD_OFF);}
+        else if(COMMAND("CYL14_OFF")){U_Printf("CYL14_OFF \r\n");UD_B1_SetCYL4(UD_OFF);}
+        else if(COMMAND("CYL21_ON")){U_Printf("CYL21_ON \r\n");UD_B2_SetCYL1(UD_ON);}
+        else if(COMMAND("CYL22_ON")){U_Printf("CYL22_ON \r\n");UD_B2_SetCYL2(UD_ON);}
+        else if(COMMAND("CYL23_ON")){U_Printf("CYL23_ON \r\n");UD_B2_SetCYL3(UD_ON);}
+        else if(COMMAND("CYL24_ON")){U_Printf("CYL24_ON \r\n");UD_B2_SetCYL4(UD_ON);}
+        else if(COMMAND("CYL21_OFF")){U_Printf("CYL21_OFF \r\n");UD_B2_SetCYL1(UD_OFF);}
+        else if(COMMAND("CYL22_OFF")){U_Printf("CYL22_OFF \r\n");UD_B2_SetCYL2(UD_OFF);}
+        else if(COMMAND("CYL23_OFF")){U_Printf("CYL23_OFF \r\n");UD_B2_SetCYL3(UD_OFF);}
+        else if(COMMAND("CYL24_OFF")){U_Printf("CYL24_OFF \r\n");UD_B2_SetCYL4(UD_OFF);}
         //传送带
         else if(COMMAND("MOTOR2_ON")){U_Printf("MOTOR2_ON \r\n");UD_BELT2_SET(UD_ON);}
         else if(COMMAND("MOTOR2_OFF")){U_Printf("MOTOR2_OFF \r\n");UD_BELT2_SET(UD_OFF);}
@@ -203,8 +212,8 @@ void Task_Cmd(void* pvParameters)
         else if(COMMAND("ALMG_OFF")){U_Printf("ALMG_OFF \r\n");UD_ALM_GREEN(UD_OFF);}
         else if(COMMAND("ALMB_OFF")){U_Printf("ALMB_OFF \r\n");UD_ALM_BEE(UD_OFF);}
         //jxs
-        else if(COMMAND("JXS_ON")){U_Printf("JXS_ON \r\n");UD_JXS_SETOpen();}
-        else if(COMMAND("JXS_OFF")){U_Printf("JXS_OFF \r\n");UD_JXS_SETLow();}
+//        else if(COMMAND("JXS_ON")){U_Printf("JXS_ON \r\n");UD_JXS_SETOpen();}
+//        else if(COMMAND("JXS_OFF")){U_Printf("JXS_OFF \r\n");UD_JXS_SETLow();}
         else
         {
             U_Printf("No command found \r\n");

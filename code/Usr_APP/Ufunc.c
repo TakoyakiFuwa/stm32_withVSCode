@@ -18,6 +18,12 @@
 #include "Uerror.h"     //错误处理
 #include "Umotor.h"     //电机控制
 
+// 0->填充还未开始/完成             
+// 1->传送带流程完成                
+// 2~6->机械手装料流程中
+// 7->填充已完成，可以进行传送带流程
+int8_t sign_load = 0;
+
 /**
   * @brief  指示灯(Heart)线程
   */
@@ -74,14 +80,6 @@ void Task_Belt1(void* pvParameters)
 		{
 			vTaskDelay(pdMS_TO_TICKS(100));
 		}	
-            //标志位处理
-        sign_load_belt1 = 1;
-        if(sign_load_belt1==1&&sign_load_belt2==1)//两条传送带同时退出才清理标志位
-        {
-            sign_load = 0;
-            sign_load_belt1 = 0;
-            sign_load_belt2 = 0;
-        }
         //本次装料结束，退出盒子后继续运行
 		temp_sign = Ubelt1_Out();
 		if(temp_sign!=0)
@@ -99,8 +97,6 @@ void Task_Belt1(void* pvParameters)
   *				等待其他设备完成(等待sign_load标志位置1，表示装料完成)
   *				sign_load标志置0，调用Ubelt2_Out，退出盒子
   *				调用Ubelt2_In，进行新的循环
-  *				注意：sign_load 目前两条传送带共用，若两套装料设备是独立的，
-  *				      需要拆成 sign_load1 / sign_load2，否则会互相抢信号
   */
 void Task_Belt2(void* pvParameters)
 {
@@ -132,14 +128,6 @@ void Task_Belt2(void* pvParameters)
 		while(sign_load!=7)
 		{
 			vTaskDelay(pdMS_TO_TICKS(100));
-		}
-            //标志位处理
-        sign_load_belt2 = 1;
-        if(sign_load_belt1==1&&sign_load_belt2==1)//两条传送带同时退出才清理标志位
-        {
-            sign_load = 0;
-            sign_load_belt1 = 0;
-            sign_load_belt2 = 0;
         }
 		//本次装料结束，退出盒子后继续运行
 		temp_sign = Ubelt2_Out();
@@ -152,9 +140,12 @@ void Task_Belt2(void* pvParameters)
     }
 }
 
+/*  用于两个方向电机同步的变量  */
 int8_t sign_load_motorX = 0;
 int8_t sign_load_motorY = 0;
-int8_t sign_load_motorXY = 0;
+/**
+  * @brief  X方向电机线程
+  */
 void Task_MotorX(void* pvParameters)
 {
     //复位
@@ -221,6 +212,9 @@ void Task_MotorX(void* pvParameters)
         sign_load_motorY = 0;
     }
 }
+/**
+  * @brief  Y方向电机线程
+  */
 void Task_MotorY(void* pvParameters)
 {
     //复位
@@ -293,28 +287,31 @@ void Task_Error(void* pvParameters)
 		UD_BELT1_SET(UD_OFF);
 		UD_BELT2_SET(UD_OFF);
             //串口输出日志
-        U_Printf("异常退出，代码[%d]:",sign_run);
+        U_Printf("程序退出，代码[%d]:",sign_run);
         switch(sign_run)
         {
             case 1:U_Printf("正常运行 \r\n");break;
             case 2:U_Printf("急停按钮控制 \r\n");break;
             case 3:U_Printf("传送带异常 \r\n");break;
+            case 4:U_Printf("限位电机XY异常 \r\n");break;
             default:U_Printf("异常退出代码 \r\n");
         }
+        
         //根据sign_run对错误进行处理
 		if(sign_run==3)
-		{
-            //传送带错误接口
+		{//传送带错误
             Err_Belt();
-			//检查sign_belt_state的状态，然后将信息显示到屏幕，并提供"重启接口"
-			//HAL_NVIC_SystemReset();
-			
 		}
+        if(sign_run==4)
+        {//限位XY步进电机错误
+            Err_MotorXY();
+        }
         //等待后续屏幕接口处理好了之后进行补充
 		
+
         //等待sign_run恢复
         for(int i=0;i<UD_ERR_ReCheck*10;i++)
-        {//每隔10s尝试处理一次错误
+        {//每隔UD_ERR_ReCheck(s)尝试处理一次错误
             if(sign_run==1)
             {
                 i=UD_ERR_ReCheck*10;

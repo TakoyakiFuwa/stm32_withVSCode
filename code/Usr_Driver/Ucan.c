@@ -287,7 +287,7 @@ void Task_Cmd_CAN(void* pvParameters)
     uint8_t temp_can_datas[8];
     while(1)
     {
-        vTaskDelay(pdMS_TO_TICKS(20));
+        vTaskDelay(pdMS_TO_TICKS(10));
         temp = CAN_Receive8byte(&temp_can_id,temp_can_datas);
         if(temp==0)
         {

@@ -8,15 +8,26 @@
 
 /*  串口输出log  */
 #define UD_Serial_LOG      1
+/*  串口指示输入信号  */
+extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
 
-
-
-
+/*
+ *       线程间的信号量
+ */
+/*  线程控制  */
+   //信号量
+extern int8_t sign_run;          //运行状态，1正常运行
+extern int8_t sign_load;         //装载状态，0未装载完成 1~6当前装载的数量 7完成装载
+extern int8_t sign_load_motorXY; //限位电机XY是否运行到指定位置 0->还没到位 1->准备就绪
+   //状态量
+extern int8_t sign_belt1_state;  //两条传送带的状态 0正常
+extern int8_t sign_belt2_state;
+extern int8_t sign_motor_state;  //电机的状态 0正常
+extern uint8_t err_motor_addr;   //异常电机的地址
 
 /*
  *       软件参数
  */
-
 /*  传送带  */
 #define Ub_Wait 	      50		//ms->只是while循环里的时间片等待，数值越小，响应越快，但对MCU的开销越大
 #define Ub_TimeOut	   1000	//*Ub_Wait ms ->超时
@@ -25,25 +36,21 @@
 #define Ub_CYL_TIMES	   2		//重复开关气缸的次数
 #define Ub_CYLOFFTIME	500	//重复开关气缸时，释放气缸的时间ms
 #define Ub_CYLONTIME	   500	//重复开关气缸时，启用气缸的时间ms
-
 /*  电机  */
-extern int8_t sign_motor_state;
-#define UM_TIMEOUT      10 //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
-#define UM_ADDRX        0x0E
+#define UM_ADDRX        0x0E  //限位电机XY的CAN地址
 #define UM_ADDRY        0x04
-#define UM_LIGHT_COVERED   1  //光电管发送1时为到达位置
-extern int16_t UM_X[];
+#define UM_TIMEOUT      10    //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
+#define UM_LIGHT_COVERED   1  //光电管发送UM_LIGHT_COVERED时为到达位置
+extern int16_t UM_X[];        //限位电机XY的6次指定位置
 extern int16_t UM_Y[];
-
 /*  机械手  */
-#define UH_ADDR      0x01
-
+#define UH_ADDR      0x01     //与机械手电路板交互的CAN地址
 /*  报错间隔  */
-#define UD_ERR_ReCheck     30 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
+#define UD_ERR_ReCheck     40 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
 
-
-
-
+/*
+ *    电机参数
+ */
 /*  电机控制参数  */
 #define UMI_SPEED_INITIAL     240		//初速度 
 #define UMI_SPEED_MAX         720		//最大速度	
@@ -60,15 +67,8 @@ extern int16_t UM_Y[];
 #define UMI_RESET_MAXSPEED	   60		//电机快速复位最大速度
 //#define ------					//电机组中编号
 
-
-
 /*
  *       线程栈大小（单位：字，1字 = 4 字节，即 usStackDepth）
- *       取值依据：-O0 编译后 .su 文件里实测的最深调用链（已含FreeRTOS切换时
- *                 压在栈上的64字节上下文），再留 1.5 倍左右的余量
- *       注意：所有线程栈 + TCB 都从 configTOTAL_HEAP_SIZE(8192字节)里分配，
- *             当前全部线程（含两条传送带、两个电机）约 6.1KB，剩余约 2KB，
- *             所以改大某个线程栈时要同步确认堆还够用
  */
 #define UD_STACK_START      128   //384字节，实测约200字节：创建其他线程后删除自身
 #define UD_STACK_RUN        64   //256字节，实测约152字节：指示灯闪烁
@@ -80,29 +80,9 @@ extern int16_t UM_Y[];
 #define UD_STACK_MOTOR      128  //512字节，实测约288字节：电机流程 + Motor_Reset/SendCmd 嵌套 + U_Printf
 #define UD_STACK_ERROR      96   //384字节，实测约256字节：错误处理，内部嵌套调用U_Printf
 
-
-
-
-
 /*
- *       线程间的信号量
+ *       电路板引脚映射
  */
-
-/*  线程控制  */
-extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
-extern int8_t sign_run;          //运行状态，1正常运行
-extern int8_t sign_load;         //装载状态，0未装载完成 1~6当前装载的数量 7完成装载
-extern int8_t sign_belt1_state;  //两条传送带的状态
-extern int8_t sign_belt2_state;
-
-
-
-
-
-/*
- *       电路板GPIO接口
- */
-
 /* 电路板指示灯 */
 #define UD_GPIO_LED_RUN		GPIOC
 #define UD_PIN_LED_RUN 		GPIO_PIN_13
@@ -117,14 +97,7 @@ extern int8_t sign_belt2_state;
    //停止
 #define UD_GPIO_STOP      	GPIOB
 #define UD_PIN_STOP       	GPIO_PIN_11
-/*  气缸  */
-   //关于气缸都是：负电平->启用气缸 、 正电平->关闭气缸
-#define UD_CYL_ON          0
-#define UD_CYL_OFF         1
 /*  皮带  */
-   //皮带控制
-#define UD_BELT_ON         0
-#define UD_BELT_OFF        1
 #define UD_BELT2_SET(x)    HAL_GPIO_WritePin(GPIOC,GPIO_PIN_14,(GPIO_PinState)x)
 #define UD_BELT1_SET(x)    HAL_GPIO_WritePin(GPIOC,GPIO_PIN_15,(GPIO_PinState)x)
 //皮带1
@@ -152,19 +125,17 @@ extern int8_t sign_belt2_state;
 #define UD_B2_SetCYL3(x)	HAL_GPIO_WritePin(GPIOA,GPIO_PIN_2,(GPIO_PinState)x)
 #define UD_B2_SetCYL4(x)	HAL_GPIO_WritePin(GPIOA,GPIO_PIN_3,(GPIO_PinState)x)
 /*  报警灯（Alarm->ALM）  */
-   //反向电平，同气缸：负电平->开灯 、 正电平->关灯
-#define UD_ALM_ON          0
-#define UD_ALM_OFF         1
 #define UD_ALM_RED(x)      HAL_GPIO_WritePin(GPIOB,GPIO_PIN_13,(GPIO_PinState)x)
 #define UD_ALM_GREEN(x)    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_15,(GPIO_PinState)x)
 #define UD_ALM_YELLOW(x)   HAL_GPIO_WritePin(GPIOB,GPIO_PIN_14,(GPIO_PinState)x)
 #define UD_ALM_BEE(x)      HAL_GPIO_WritePin(GPIOB,GPIO_PIN_12,(GPIO_PinState)x)
 /*  FAULT&JXS  */
-   //低电平->低电平  高电平->高阻态
-#define UD_JXS_SETLow()    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_9,GPIO_PIN_RESET)
-#define UD_JXS_SETOpen()    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_9,GPIO_PIN_SET)
-#define UD_GPIO_FAULT    GPIOB
-#define UD_PIN_FAULT     GPIO_PIN_8
+      //FAULT和JXS在电路板中不被启用
+//   //低电平->低电平  高电平->高阻态
+//#define UD_JXS_SETLow()    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_9,GPIO_PIN_RESET)
+//#define UD_JXS_SETOpen()    HAL_GPIO_WritePin(GPIOB,GPIO_PIN_9,GPIO_PIN_SET)
+//#define UD_GPIO_FAULT    GPIOB
+//#define UD_PIN_FAULT     GPIO_PIN_8
 
 
 #endif

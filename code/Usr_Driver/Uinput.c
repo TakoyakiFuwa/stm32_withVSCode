@@ -82,7 +82,7 @@ void Task_Input(void* pvParameters)
         ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR2,&sign_b2_sen2);
         ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR3,&sign_b2_sen3);
         ListenInput_L(UD_GPIO_BELT2,UD_PIN_B2_SENSOR4,&sign_b2_sen4);
-        ListenInput_L(UD_GPIO_FAULT,UD_PIN_FAULT,&sign_fault);
+    //    ListenInput_L(UD_GPIO_FAULT,UD_PIN_FAULT,&sign_fault);
     }
 }
 /**
@@ -128,20 +128,20 @@ void Init_Output(void)
     UD_BELT2_SET(UD_OFF);
     //传送带气缸
         //传送带1
-    UD_B1_SetCYL1(UD_CYL_OFF);
-    UD_B1_SetCYL2(UD_CYL_OFF);
-    UD_B1_SetCYL3(UD_CYL_OFF);
-    UD_B1_SetCYL4(UD_CYL_OFF);
+    UD_B1_SetCYL1(UD_OFF);
+    UD_B1_SetCYL2(UD_OFF);
+    UD_B1_SetCYL3(UD_OFF);
+    UD_B1_SetCYL4(UD_OFF);
         //传送带2
-    UD_B2_SetCYL1(UD_CYL_OFF);
-    UD_B2_SetCYL2(UD_CYL_OFF);
-    UD_B2_SetCYL3(UD_CYL_OFF);
-    UD_B2_SetCYL4(UD_CYL_OFF);
+    UD_B2_SetCYL1(UD_OFF);
+    UD_B2_SetCYL2(UD_OFF);
+    UD_B2_SetCYL3(UD_OFF);
+    UD_B2_SetCYL4(UD_OFF);
     //指示灯
     UD_ALM_RED(UD_OFF);
     UD_ALM_GREEN(UD_OFF);
     UD_ALM_YELLOW(UD_OFF);
     UD_ALM_BEE(UD_OFF);
 	//JXS
-	UD_JXS_SETLow();
+//	UD_JXS_SETLow();
 }

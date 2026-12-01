@@ -44,7 +44,7 @@ static void Motor_NUM(uint32_t num,uint8_t* mcu_data)
   * @param  step		脉冲数(已乘细分数量)
   * @retval 0正常 1失联 2报错
   */
-int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step)
+int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t step)
 {
 	uint8_t mcu_data[8] = {0x80,0,0,0,0,0,0,0};
 	uint8_t motor_data[8];
@@ -56,7 +56,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step)
 	}
 	mcu_data[6] = addr;
 	//设置参数
-	mcu_data[1] = motor_mode;
+	mcu_data[1] = motor_mode_xx;
 	if(step<0)
 	{
 		mcu_data[2] = 0;
@@ -80,6 +80,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step)
 		{
 			U_Printf("Motor_SendCmd:电机失联 \r\n");
 			sign_motor_state = 1;
+			err_motor_addr = addr;
 			return 1;//电机失联
 		}
 	}
@@ -88,6 +89,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step)
 	{
 		U_Printf("Motor_SendCmd:电机报错 \r\n");
 		sign_motor_state = 2;
+		err_motor_addr = addr;
 		return 2;//电机报错	
 	}
 	//等待执行完成
@@ -101,6 +103,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step)
 		{
 			U_Printf("Motor_SendCmd:电机失联 \r\n");
 			sign_motor_state = 1;
+			err_motor_addr = addr;
 			return 1;//电机失联，重试
 		}
 	}
@@ -110,6 +113,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode,int16_t step)
 	{
 		U_Printf("Motor_SendCmd:电机报错 \r\n");
 		sign_motor_state = 2;
+		err_motor_addr = addr;
 		return 2;//电机报错	
 	}
 	//应答
@@ -141,6 +145,7 @@ static int8_t Motor_SetParam(uint8_t addr,uint8_t* mcu_data)
 		{		
 			U_Printf("Init_Motor:电机失联 \r\n");
 			sign_motor_state = 1;
+			err_motor_addr = addr;
 			return 1;//电机失联
 		}
 	}
@@ -149,6 +154,7 @@ static int8_t Motor_SetParam(uint8_t addr,uint8_t* mcu_data)
 	{
 		U_Printf("Init_Motor:电机报错 \r\n");
 		sign_motor_state = 2;
+		err_motor_addr = addr;
 		return 2;//电机报错
 	}
 	sign_motor_state = 0;
@@ -241,6 +247,7 @@ int8_t Motor_CheckLight(uint8_t addr)
 		{		
 			U_Printf("Motor_CheckLight:电机失联 \r\n");
 			sign_motor_state = 1;
+			err_motor_addr = addr;
 			return 2;//电机失联，重试
 		}
 	}
@@ -249,6 +256,7 @@ int8_t Motor_CheckLight(uint8_t addr)
 	{
 		U_Printf("Motor_CheckLight:电机报错 \r\n");
 		sign_motor_state = 2;
+		err_motor_addr = addr;
 		return 2;
 	}
 	return motor_data[2];
@@ -283,6 +291,7 @@ int8_t Motor_Reset(uint8_t addr)
 		if(err_cnt++>=10)
 		{
 			sign_motor_state = 3;
+			err_motor_addr = addr;
 			return 3;
 		}
 	}

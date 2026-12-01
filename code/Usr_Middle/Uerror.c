@@ -42,3 +42,20 @@ void Err_Belt(void)
     //其他内容等屏幕驱动写好了再处理
 
 }
+
+//      0 当前无指令
+//      1 失联
+//      2 电机报错次数过多
+//      3 电机无法复位
+void Err_MotorXY(void)
+{
+    char err_motor_dir = (err_motor_addr==UM_ADDRX)?'X':'Y';
+    U_Printf("异常电机方向: %c \r\n",err_motor_dir);
+    switch(sign_motor_state)
+    {
+    case 0:U_Printf("当前无执行内容，通常不会报错 \r\n");break;
+    case 1:U_Printf("电机失联 \r\n");break;
+    case 2:U_Printf("电机报错 \r\n");break;
+    case 3:U_Printf("电机无法复位、或光电管异常 \r\n");break;
+    }
+}
