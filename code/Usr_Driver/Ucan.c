@@ -1,5 +1,6 @@
 #include "Ucan.h"
 /*  STM32库  */
+#include "projdefs.h"
 #include "stm32f1xx_hal.h"
 #include "stm32f1xx_hal_can.h"
 /*  OS库  */
@@ -12,37 +13,16 @@
 
 /* CAN 句柄，在 Core/Src/main.c 中定义 */
 extern CAN_HandleTypeDef hcan;
-/* 回环自测开关：
-   1 = 任务里跑回环自测（CAN内部自发自收，不需要收发器、不需要总线上有其它节点）
-   0 = 正常模式，把"HELLO"发到CAN总线上 */
-#define CAN_LOOPBACK_TEST   0
 /* CAN 是否已经配置并启动：过滤器配置和 HAL_CAN_Start() 只需要做一次 */
 static uint8_t can_started = 0;
+//can的自定义缓冲区
+uint8_t can_buff[5][9];
+#define CANID_MOTOR1    0
+#define CANID_MOTOR2    1
+#define CANID_JXS       2
+#define CANID_OTHER     3
 
-/*  回环测试  */
-#if CAN_LOOPBACK_TEST
-/* 发送 "HELLO" 使用的扩展帧 ID（29位，范围 0x00000000 ~ 0x1FFFFFFF） */
-#define CAN_HELLO_EXTID     0x18FF1234U
-/* "HELLO" 共 5 个字节 */
-#define CAN_HELLO_DLC       5U
-//发送数据的测试程序
-static void CAN_SendHELLO(void);
-//回环测试程序（stm32芯片内部）
-static HAL_StatusTypeDef CAN_EnterLoopback(void);
-static void CAN_LoopbackTest(void);
-void Task_TestCAN(void* pvParameters)
-{
-    while(1)
-    {
-        vTaskDelay(pdMS_TO_TICKS(1000));
-        /* CAN持续发送 */
-        CAN_SendHELLO();
-        /* 回环自测：不需要收发器，也不需要总线上有其它节点 */
-        CAN_LoopbackTest();
-        continue;
-    }
-}
-#endif
+
 //启动CAN
 static HAL_StatusTypeDef CAN_Start(void);
 //打印错误信息
@@ -272,212 +252,78 @@ int8_t CAN_Receive8byte(uint32_t* can_id,uint8_t *data_8bt)
     /*rx_header.DLC已被HAL裁剪到0~8，可以直接作为收到的字节数返回*/
     return (int8_t)rx_header.DLC;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-/*  以下是回环测试程序  */
-
-#if CAN_LOOPBACK_TEST
 /**
-  * @brief  通过CAN发送一帧数据"HELLO"（扩展数据帧，ID=CAN_HELLO_EXTID）
-  * @retval 无
-  * @note   报文放入发送邮箱后立即返回，不阻塞等待发送完成
+  * @brief  CAN监听某个ID
+  * @retval 0->没监听到 1->监听到了
   */
-static void CAN_SendHELLO(void)
+int8_t CAN_ListenID(uint32_t addr,uint8_t* buff)
 {
-    CAN_TxHeaderTypeDef tx_header = {0};
-    /*这版HAL的HAL_CAN_AddTxMessage()会无条件读取data[4]~data[7]，
-      所以缓冲区必须给足8字节，否则会越界读栈上数据*/
-    uint8_t data[8] = {'H', 'E', 'L', 'L', 'O', 0U, 0U, 0U};
-    uint32_t tx_mailbox = 0;
-    HAL_StatusTypeDef ret;
-
-    /*第一次调用时启动CAN：未启动的CAN不能发送，HAL_CAN_AddTxMessage会直接返回错误*/
-    if (can_started == 0U)
+    uint8_t canid = 0;
+    switch(addr)
     {
-        if (CAN_Start() != HAL_OK)
+        case UM_ADDRX:canid=CANID_MOTOR1;break;
+        case UM_ADDRY:canid=CANID_MOTOR2;break;
+        case UH_ADDR:canid=CANID_JXS;break;
+        default:canid=CANID_OTHER;break;
+    }
+    if(can_buff[canid][8]==1)
+    {
+        for(int i=0;i<8;i++)
         {
-            /*失败原因已由CAN_Start()打印，这里只提示排查方向*/
-            U_Printf("CAN_SendHELLO:CAN启动失败,请检查CAN收发器供电/CAN_RX是否被拉低 \r\n");
-            return;
+            buff[i] = can_buff[canid][i];
         }
-        can_started = 1U;
+        can_buff[canid][8] = 0;
+        return 1;
     }
-
-    /*扩展数据帧：29位ID、数据长度5字节*/
-    tx_header.StdId = 0U;
-    tx_header.ExtId = CAN_HELLO_EXTID;
-    tx_header.IDE = CAN_ID_EXT;
-    tx_header.RTR = CAN_RTR_DATA;
-    tx_header.DLC = CAN_HELLO_DLC;
-    tx_header.TransmitGlobalTime = DISABLE;
-
-    ret = HAL_CAN_AddTxMessage(&hcan, &tx_header, data, &tx_mailbox);
-    if (ret != HAL_OK)
-    {
-        CAN_PrintDiag("写入发送邮箱失败", ret);
-        return;
-    }
-
-    U_Printf("CAN_SendHELLO:已发送HELLO, ID=0x%H, 邮箱=0x%H \r\n", CAN_HELLO_EXTID, tx_mailbox);
+    return 0;
 }
 /**
-  * @brief  把CAN切换到静默回环模式（只在第一次进入测试时做）
-  * @retval HAL_OK 成功，其他值失败
-  * @note   静默回环 = SILM + LBKM：发送的报文在芯片内部直接回环到接收端，
-  *         不需要收发器、不需要总线上有其它节点，也不会往CAN_H/CAN_L上发显性位；
-  *         模式位放在BTR寄存器里，只能在初始化模式下修改，所以要先Stop再Init
+  * @brief  专门用于监听CAN的线程
   */
-static HAL_StatusTypeDef CAN_EnterLoopback(void)
-{
-    HAL_StatusTypeDef ret;
-
-    if (hcan.Init.Mode == CAN_MODE_SILENT_LOOPBACK)
+void Task_Cmd_CAN(void* pvParameters)
+{   
+    int8_t temp = 0;
+    uint32_t temp_can_id = 0 ;
+    uint8_t temp_can_datas[8];
+    while(1)
     {
-        /* 已经是回环模式，配置好过滤器并启动就行 */
-        return CAN_Start();
-    }
-
-    if (hcan.State == HAL_CAN_STATE_LISTENING)
-    {
-        /* 先回到初始化模式，否则改不了BTR里的模式位 */
-        ret = HAL_CAN_Stop(&hcan);
-        if (ret != HAL_OK)
+        vTaskDelay(pdMS_TO_TICKS(20));
+        temp = CAN_Receive8byte(&temp_can_id,temp_can_datas);
+        if(temp==0)
         {
-            CAN_PrintDiag("停止CAN失败", ret);
-            return ret;
+            continue;
         }
+        //对接收到的内容进行处理
+        if(temp_can_id==UM_ADDRX)
+        {
+            for(int j=0;j<8;j++)
+            {can_buff[CANID_MOTOR1][j]=temp_can_datas[j];}
+            can_buff[CANID_MOTOR1][8] = 1;
+        }
+        else if(temp_can_id==UM_ADDRY)
+        {
+            for(int j=0;j<8;j++)
+            {can_buff[CANID_MOTOR2][j]=temp_can_datas[j];}
+            can_buff[CANID_MOTOR2][8] = 1;
+        }
+        else if(temp_can_id==UH_ADDR)
+        {
+            for(int j=0;j<8;j++)
+            {can_buff[CANID_JXS][j]=temp_can_datas[j];}
+            can_buff[CANID_JXS][8] = 1;
+        }
+        else
+        {
+            for(int j=0;j<8;j++)
+            {can_buff[CANID_OTHER][j]=temp_can_datas[j];}
+            can_buff[CANID_OTHER][8] = 1;
+        }
+        //复位标志位
+        temp=0;
     }
-
-    hcan.Init.Mode = CAN_MODE_SILENT_LOOPBACK;
-    ret = HAL_CAN_Init(&hcan);
-    if (ret != HAL_OK)
-    {
-        CAN_PrintDiag("切换到回环模式失败", ret);
-        return ret;
-    }
-
-    ret = CAN_Start();
-    if (ret == HAL_OK)
-    {
-        U_Printf("CAN回环:已切换到静默回环模式 \r\n");
-    }
-    return ret;
 }
 
-/**
-  * @brief  CAN回环自测：发送一帧"HELLO"，再从自己的接收FIFO0读回来比对
-  * @retval 无
-  * @note   测试能通过说明：CAN外设能退出初始化模式、发送邮箱可用、
-  *         过滤器配置正确、接收FIFO能读出数据，即CAN外设和软件流程都没问题；
-  *         这时若正常模式还启动失败，问题就在硬件(CAN_RX电平/收发器/总线)
-  */
-static void CAN_LoopbackTest(void)
-{
-    CAN_TxHeaderTypeDef tx_header = {0};
-    CAN_RxHeaderTypeDef rx_header = {0};
-    uint8_t tx_data[8] = {'H', 'E', 'L', 'L', 'O', 0U, 0U, 0U};
-    uint8_t rx_data[8] = {0};
-    uint32_t tx_mailbox = 0;
-    uint32_t tickstart;
-    uint32_t i;
-    HAL_StatusTypeDef ret;
-    uint8_t same = 1U;
 
-    if (can_started == 0U)
-    {
-        if (CAN_EnterLoopback() != HAL_OK)
-        {
-            U_Printf("CAN回环:进入回环模式失败 \r\n");
-            return;
-        }
-        can_started = 1U;
-    }
 
-    /* 发送一帧"HELLO"（扩展数据帧） */
-    tx_header.StdId = 0U;
-    tx_header.ExtId = CAN_HELLO_EXTID;
-    tx_header.IDE = CAN_ID_EXT;
-    tx_header.RTR = CAN_RTR_DATA;
-    tx_header.DLC = CAN_HELLO_DLC;
-    tx_header.TransmitGlobalTime = DISABLE;
 
-    ret = HAL_CAN_AddTxMessage(&hcan, &tx_header, tx_data, &tx_mailbox);
-    if (ret != HAL_OK)
-    {
-        CAN_PrintDiag("回环发送失败", ret);
-        return;
-    }
 
-    /* 回环模式下报文会自己回到FIFO0，等它出现，最多等100ms */
-    tickstart = HAL_GetTick();
-    while (HAL_CAN_GetRxFifoFillLevel(&hcan, CAN_RX_FIFO0) == 0U)
-    {
-        if ((HAL_GetTick() - tickstart) > 100U)
-        {
-            U_Printf("CAN回环:等待接收超时(请确认CAN处于回环模式) \r\n");
-            return;
-        }
-    }
-
-    ret = HAL_CAN_GetRxMessage(&hcan, CAN_RX_FIFO0, &rx_header, rx_data);
-    if (ret != HAL_OK)
-    {
-        CAN_PrintDiag("回环接收失败", ret);
-        return;
-    }
-
-    U_Printf("CAN回环:收到 IDE=%d ID=0x%H DLC=%d 数据=%c%c%c%c%c \r\n",
-             (uint32_t)rx_header.IDE, rx_header.ExtId, rx_header.DLC,
-             rx_data[0], rx_data[1], rx_data[2], rx_data[3], rx_data[4]);
-
-    /* 比对ID、DLC和数据字节；扩展帧的ID要取ExtId */
-    if ((rx_header.IDE != CAN_ID_EXT) ||
-        (rx_header.ExtId != tx_header.ExtId) ||
-        (rx_header.DLC != tx_header.DLC))
-    {
-        same = 0U;
-    }
-    else
-    {
-        for (i = 0U; i < CAN_HELLO_DLC; i++)
-        {
-            if (rx_data[i] != tx_data[i])
-            {
-                same = 0U;
-                break;
-            }
-        }
-    }
-
-    if (same != 0U)
-    {
-        U_Printf("CAN回环:测试通过(发送的HELLO被自己收到) \r\n");
-    }
-    else
-    {
-        U_Printf("CAN回环:数据不一致 \r\n");
-    }
-}
-#endif /* CAN_LOOPBACK_TEST */

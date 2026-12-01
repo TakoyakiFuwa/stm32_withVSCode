@@ -31,8 +31,12 @@ extern int8_t sign_motor_state;
 #define UM_TIMEOUT      10 //s，过UM_TIMEOUT(s)后未完成指令视作超时进入错误状态
 #define UM_ADDRX        0x0E
 #define UM_ADDRY        0x04
+#define UM_LIGHT_COVERED   1  //光电管发送1时为到达位置
 extern int16_t UM_X[];
 extern int16_t UM_Y[];
+
+/*  机械手  */
+#define UH_ADDR      0x01
 
 /*  报错间隔  */
 #define UD_ERR_ReCheck     30 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
@@ -41,11 +45,11 @@ extern int16_t UM_Y[];
 
 
 /*  电机控制参数  */
-#define UMI_SPEED_INITIAL     200		//初速度 
+#define UMI_SPEED_INITIAL     240		//初速度 
 #define UMI_SPEED_MAX         720		//最大速度	
 #define UMI_SPEED_CONSTANT    300		//匀速
 #define UMI_SPEED_RESET		   30		//复位速度
-#define UMI_SPEED_ACC		   120		//加速度
+#define UMI_SPEED_ACC		   200		//加速度
 #define UMI_RESET_STEP		   60		//复位限制步数
 #define UMI_OVERLIGHT		   0		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
 #define UMI_PRESCALER		   10		//电机细分

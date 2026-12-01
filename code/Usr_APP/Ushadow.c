@@ -32,7 +32,7 @@ void USR_Init(void)
     Init_Output();
     //电机(CAN)发送初始化参数
     //这个函数用到了vTaskDelay，所以放到线程里
-//    Init_Motor(0x04);
+//    Init_Motor(UM_ADDRX);
 }
 /**
   * @brief  创建其他线程的线程 
@@ -43,6 +43,8 @@ void Start_Task(void* pvParameters)
     xTaskCreate(Task_Run,"Task_RUN",32,NULL,tskIDLE_PRIORITY+2,NULL);
     //监听串口收到的指令
     xTaskCreate(Task_Cmd,"Cmd",128,NULL,tskIDLE_PRIORITY+2,NULL);
+    //监听CAN收到的内容
+    xTaskCreate(Task_Cmd_CAN,"CAN",128,NULL,tskIDLE_PRIORITY+3,NULL);
     //用于测试的线程
     xTaskCreate(Task_Test,"Test",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //通过串口输出读取到的信号信息
@@ -51,12 +53,16 @@ void Start_Task(void* pvParameters)
 #endif
     //信号输入
     xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+4,NULL);
-    //传送带1流程
+    //传送带1/2流程
 //    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
-    //传送带2流程
 //    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
-    //电机X流程（两轴同时动作，各自等待装料完成）
-    xTaskCreate(Task_MotorXY,"MotorXY",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
+    //电机X/Y流程
+    if(Init_Motor(UM_ADDRX)!=0){sign_run=4;}
+    vTaskDelay(pdMS_TO_TICKS(50));
+    if(Init_Motor(UM_ADDRY)!=0){sign_run=4;}
+    vTaskDelay(pdMS_TO_TICKS(50));
+    xTaskCreate(Task_MotorX,"MotorX",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
+    xTaskCreate(Task_MotorY,"MotorY",UD_STACK_MOTOR,NULL,tskIDLE_PRIORITY+3,NULL);
     //错误处理
     xTaskCreate(Task_Error,"Error",128,NULL,tskIDLE_PRIORITY+5,NULL);
   
@@ -91,7 +97,8 @@ void Task_Cmd(void* pvParameters)
             U_Printf("CYLxx_ON/OFF: 传送带气缸开/关 \r\n");
             U_Printf("MOTORx_ON/OFF: 传送带开/关 \r\n");
             U_Printf("ALMR_ON/OFF(ALMG/Y/B): 指示灯红(绿/黄/警报器)开/关 \r\n");
-            U_Printf("JXS_ON/OFF: JXS(未知)开/关");
+            U_Printf("JXS_ON/OFF: JXS(未知)开/关 \r\n");
+            U_Printf("NEXT : 调试用，手动推进sign_load(模拟装料完成) \r\n");
         }
         //单片机复位
         else if(COMMAND("RESET"))
@@ -121,6 +128,10 @@ void Task_Cmd(void* pvParameters)
             vTaskDelay(pdMS_TO_TICKS(1000));
             sign_run = 1;
         }
+        //传送带1（必须放在"电机调试MOTOR1"之前：COMMAND()是前缀匹配，
+        //否则输入MOTOR1_ON会被COMMAND("MOTOR1")先吃掉，变成让X轴走2000步）
+        else if(COMMAND("MOTOR1_ON")){U_Printf("MOTOR1_ON \r\n");UD_BELT1_SET(UD_ON);}
+        else if(COMMAND("MOTOR1_OFF")){U_Printf("MOTOR1_OFF \r\n");UD_BELT1_SET(UD_OFF);}
         else if(COMMAND("MOTOR1"))
         {
             U_Printf("控制电机前进 \r\n");
@@ -129,7 +140,7 @@ void Task_Cmd(void* pvParameters)
         else if(COMMAND("MOTOR0"))
         {
             U_Printf("控制电机后退 \r\n");
-            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_ACC, 2000);
+            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_ACC, -2000);
         }
         else if(COMMAND("CHECK_LIGHT"))
         {
@@ -137,9 +148,19 @@ void Task_Cmd(void* pvParameters)
         }
         else if(COMMAND("LOAD"))
         {
-            U_Printf("装载sign_load，表示装料结束，传送带继续运行 \r\n（将盒子退出工作区）\r\n");
+            U_Printf("装载sign_load，表示传送带到达位置，等待装料\r\n");
             vTaskDelay(pdMS_TO_TICKS(1000));
             sign_load = 1;
+        }
+        else if(COMMAND("NEXT"))
+        {
+            //纯调试用：代替还没写的机械手线程，手动推进 sign_load
+            //  2~6 -> 第1~5个位置装料完成   7 -> 六个位置全部装完
+            //  传送带线程被注释掉时，靠这条指令才能让XY走完一轮，正式联调时删掉
+            //  0/1 -> 2 开始新一轮；2~6 逐级推进；7 按一次回到 2 重新跑一轮
+            if(sign_load>=7||sign_load<2){sign_load = 2;}
+            else{sign_load++;}
+            U_Printf("当前sign_load=[%d] \r\n",sign_load);
         }
         else if(COMMAND("FLASH_IN"))
         {
@@ -170,8 +191,6 @@ void Task_Cmd(void* pvParameters)
         else if(COMMAND("CYL23_OFF")){U_Printf("CYL23_OFF \r\n");UD_B2_SetCYL3(UD_CYL_OFF);}
         else if(COMMAND("CYL24_OFF")){U_Printf("CYL24_OFF \r\n");UD_B2_SetCYL4(UD_CYL_OFF);}
         //传送带
-        else if(COMMAND("MOTOR1_ON")){U_Printf("MOTOR1_ON \r\n");UD_BELT1_SET(UD_ON);}
-        else if(COMMAND("MOTOR1_OFF")){U_Printf("MOTOR1_OFF \r\n");UD_BELT1_SET(UD_OFF);}
         else if(COMMAND("MOTOR2_ON")){U_Printf("MOTOR2_ON \r\n");UD_BELT2_SET(UD_ON);}
         else if(COMMAND("MOTOR2_OFF")){U_Printf("MOTOR2_OFF \r\n");UD_BELT2_SET(UD_OFF);}
         //指示灯
