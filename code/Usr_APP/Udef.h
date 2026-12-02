@@ -30,8 +30,8 @@ extern int8_t sign_jxs_state;    //机械手状态 0正常
  *       地址
  */
 /*  电机  */
-#define UM_ADDRX        0x0E  //限位电机XY的CAN地址
-#define UM_ADDRY        0x04
+#define UM_ADDRX        0x03  //限位电机XY的CAN地址
+#define UM_ADDRY        0x01
 /*  机械手  */
 #define UH_ADDR         0x56     //与机械手电路板交互的CAN地址
 
@@ -59,14 +59,18 @@ extern int16_t UM_Y[];
  *    电机参数
  */
 /*  电机控制参数  */
-#define UMI_SPEED_INITIAL     240		//初速度 
-#define UMI_SPEED_MAX         720		//最大速度	
-#define UMI_SPEED_CONSTANT    300		//匀速
-#define UMI_SPEED_RESET		   30		//复位速度
-#define UMI_SPEED_ACC		   200		//加速度
-#define UMI_RESET_STEP		   60		//复位限制步数
+//驱动指令表没写单位，默认使用mm了
+#define UMI_SPEED_INITIAL     10 	//初速度 
+#define UMI_SPEED_MAX         100	//最大速度	
+#define UMI_SPEED_CONSTANT    20 	//匀速
+#define UMI_SPEED_RESET		   20 	//复位速度
+#define UMI_SPEED_ACC		   10 	//加速度
+#define UMI_RESET_STEP		   600	//复位限制步数
 #define UMI_OVERLIGHT		   0		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
-#define UMI_PRESCALER		   10		//电机细分
+#define UMI_PRESCALER		   2		//电机细分
+#define UMI_STEPLENGTH        48    //um，即*0.001mm，电机步距
+#define UMI_STEP_ANGLE        18    //*0.1°，即1.8°，步距角
+#define UMI_ROLLLENGTH        (((3600/UMI_STEP_ANGLE)*UMI_STEPLENGTH)/1000)   //电机圈距=(360/步距角)*步距,(mm)
 //#define UMI_GROUPADDR		   --		//组地址
 #define UMI_SOFT_EN			   1		//软件使能位	0-不使能，1-使能
 #define UMI_STOPMODE		      1		//减速模式		0-急停，1-减速停止（根据运行模式）

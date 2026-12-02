@@ -326,6 +326,7 @@ void Task_JXS(void* pvParameters)
             if(JXS_Set(UH_INDEX, VA_ON)!=0)
             {//机械手异常
                 sign_run = 5;
+                break;
             }
             sign_load++;
         }

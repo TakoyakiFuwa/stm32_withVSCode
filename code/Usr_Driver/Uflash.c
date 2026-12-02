@@ -57,7 +57,7 @@ void Init_UFlash(void)
 }
 /**
   * @brief  向Flash内部写入数据
-  * @param  addr 写入的地址，必须4字节对齐且在UFLASH_PAGE_ADDR~UFLASH_PAGE_END内
+  * @param  addr 写入的地址，0~255
   * @param  data 要写入的数据
   * @note   写入是“写透”方式：先更新RAM缓存，再按需擦除/编程Flash；
   *         如果新数据和缓存里的值相同，则直接返回，不产生Flash操作。
@@ -106,7 +106,7 @@ void UFlash_Write(uint32_t addr,uint32_t data)
 }
 /**
   * @brief  从Flash读取数据
-  * @param  addr 读取的地址，必须4字节对齐且在UFLASH_PAGE_ADDR~UFLASH_PAGE_END内
+  * @param  addr 读取的地址，0~255
   * @retval uint32_t 读取到的数据，地址非法时返回0xFFFFFFFF
   * @note   数据来自RAM缓存（Init_UFlash时已从Flash加载），未初始化时会自动加载
   */

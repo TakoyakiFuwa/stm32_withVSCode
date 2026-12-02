@@ -52,7 +52,7 @@ void Start_Task(void* pvParameters)
     //一键开关
     xTaskCreate(Task_Switch,"Switch",64,NULL,tskIDLE_PRIORITY+3,NULL);
     //用于测试的线程
-    xTaskCreate(Task_Test,"Test",128,NULL,tskIDLE_PRIORITY+2,NULL);
+//    xTaskCreate(Task_Test,"Test",128,NULL,tskIDLE_PRIORITY+2,NULL);
     //通过串口输出读取到的信号信息
 #ifdef UD_Serial_LOG
     xTaskCreate(Task_Input_SerialLog,"Input_SerialLog",64,NULL,tskIDLE_PRIORITY+2,NULL);
@@ -140,6 +140,18 @@ void Task_Cmd(void* pvParameters)
                 sign_run = 2;
             }
         }
+        else if(COMMAND("FOR"))
+        {
+            U_Printf("所有电机前进100mm \r\n");
+            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, 100);
+            Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, 100);
+        }
+        else if(COMMAND("BACK"))
+        {
+            U_Printf("所有电机后退100mm \r\n");
+            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, -100);
+            Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, -100);
+        }
         //传送带1（必须放在"电机调试MOTOR1"之前：COMMAND()是前缀匹配，
         //否则输入MOTOR1_ON会被COMMAND("MOTOR1")先吃掉，变成让X轴走2000步）
         else if(COMMAND("MOTOR1_ON")){U_Printf("MOTOR1_ON \r\n");UD_BELT1_SET(UD_ON);}
@@ -147,12 +159,12 @@ void Task_Cmd(void* pvParameters)
         else if(COMMAND("MOTOR1"))
         {
             U_Printf("控制电机前进 \r\n");
-            Motor_SendCmd(UM_ADDRX,MOTOR_MODE_ACC, 2000);
+            Motor_SendCmd(UM_ADDRX,MOTOR_MODE_ACC, 200);
         }
         else if(COMMAND("MOTOR0"))
         {
             U_Printf("控制电机后退 \r\n");
-            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_ACC, -2000);
+            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_ACC, -200);
         }
         else if(COMMAND("CHECK_LIGHT"))
         {

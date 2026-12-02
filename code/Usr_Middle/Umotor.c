@@ -18,55 +18,81 @@
 #define UMI1_RESET_STEP		0x06	//复位限制步数
 #define UMI1_OVERLIGHT		0x07	//限制是否超过光开关 0/1:复位限制  2运行超过光开关
 #define UMI1_PRESCALER		0x08	//电机细分
+#define UMI1_ROLLLENGTH		0x09	//电机圈距
 //#define UMI_GROUPADDR		--		//组地址
 #define UMI1_SOFT_EN		0x0d	//软件使能位	0-不使能，1-使能
 #define UMI1_STOPMODE		0x0d	//减速模式		0-急停，1-减速停止（根据运行模式）
 //#define ------					//功能位/高低电平
 #define UMI1_RESET_MAXSPEED	0x0F	//电机快速复位最大速度
 //#define ------					//电机组中编号
+/*  运行指令的步数是mcu_data[2]~[5]四个字节，其中[2]最终被方向覆盖，
+    所以真正能表示的步数只有24位，超过这个值要钳位  */
+#define UMI_PULSE_MAX		0xFFFFFFUL
+
 
 /**
-  * @brief  将num填入motor_data的3、4、5位
-  * @add    num 需要乘UMI_PRESCALER（电机细分） 
+  * @brief  将num填入motor_data的2、3、4、5位
+  * @add    在初始化阶段，要用到2~5位，
+  * @add    在SendCmd阶段，用到3~5位，[2]是方向，发送缓冲区mcu_data[2](定义方向)，应该在这个函数之后
   */
 static void Motor_NUM(uint32_t num,uint8_t* mcu_data)
 {
-	for(int i=5;i>=3;i--)
+	for(int i=5;i>=2;i--)
 	{
 		mcu_data[i]=(num&0xFF);
 		num = num>>8;
 	}
 }
 /**
+  *	@brief  通过使用细分和步长，将mm转为脉冲量
+  */
+static uint32_t MMtoPULSE(uint16_t length_mm)
+{
+	//1个整步 = UMI_STEPLENGTH(um)，1个脉冲 = UMI_STEPLENGTH/UMI_PRESCALER(um)
+	//所以 脉冲数 = length_mm * 1000 * UMI_PRESCALER / UMI_STEPLENGTH
+	//例：UMI_STEPLENGTH=48、UMI_PRESCALER=2 -> 每脉冲24um -> 41.67脉冲/mm
+	uint64_t um    = (uint64_t)length_mm * 1000U;
+	uint64_t pulse = (um * UMI_PRESCALER + (UMI_STEPLENGTH/2)) / UMI_STEPLENGTH;//+半步长做四舍五入
+	//步数字段最多4字节，且Motor_NUM的高字节会被方向覆盖，超出0xFFFFFF直接钳位
+	if(pulse > UMI_PULSE_MAX)
+	{
+		pulse = UMI_PULSE_MAX;
+	}
+	return (uint32_t)pulse;
+}
+/**
   * @brief  对电机发送运行指令
   * @param  addr 		电机地址
   * @param  motor_mode	电机模式，MOTOR_MODE_XXX
-  * @param  step		脉冲数(已乘细分数量)
+  * @param  length_mm	移动长度，mm，正反作为方向
   * @retval 0正常 1失联 2报错
   */
-int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t step)
+int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t length_mm)
 {
 	uint8_t mcu_data[8] = {0x80,0,0,0,0,0,0,0};
 	uint8_t motor_data[8];
+	//先按步长和细分把mm换算成脉冲数（MMtoPULSE只处理正数，方向单独下发）
+	uint32_t pulse = 0;
+	if(length_mm<0)
+	{
+		pulse = MMtoPULSE((uint16_t)(-(int32_t)length_mm));
+	}
+	else
+	{
+		pulse = MMtoPULSE((uint16_t)length_mm);
+	}
 	//步数为0表示这一轴本段不需要动，直接返回，不要下发指令：
 	//部分驱动器对"0步"的指令不应答，会白白等20s后误判成电机失联
-	if(step==0)
+	if(pulse==0)
 	{
 		return 0;
 	}
 	mcu_data[6] = addr;
 	//设置参数
 	mcu_data[1] = motor_mode_xx;
-	if(step<0)
-	{
-		mcu_data[2] = 0;
-		step = -step;
-	}
-	else
-	{
-		mcu_data[2] = 1;
-	}
-	Motor_NUM(step*UMI_PRESCALER,mcu_data);
+	Motor_NUM(pulse,mcu_data);
+	//方向要在Motor_NUM之后写：否则会被步数的高字节覆盖（0反向，1正向）
+	mcu_data[2] = (length_mm<0)?0:1;
 	//发送指令
 	CAN_Send8byte(addr, 8, mcu_data);
 	uint16_t err_cnt = 0;
@@ -118,7 +144,7 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t step)
 	}
 	//应答
 	mcu_data[1] = 0xFF;
-	CAN_Send8byte(mcu_data[6], 8, mcu_data);
+	CAN_Send8byte(mcu_data[6], 8, mcu_data);//对方不会回复
 //	sign_motor_state = 0 ;
 	return 0;//正常退出
 }
@@ -171,38 +197,38 @@ int8_t Init_Motor(uint8_t addr)
     //设置电机号
 	mcu_data[0] = 0x80;
     mcu_data[6] = addr;
+	uint32_t param = 0;
 	//发送空位
 	mcu_data[1] = 0xFF;
 	CAN_Send8byte(addr, 8, mcu_data);
 	//初速度
+	param = MMtoPULSE(UMI_SPEED_INITIAL);
+	Motor_NUM(param,mcu_data);
 	mcu_data[1] = UMI1_SPEED_INITIAL;
-	mcu_data[2] = 0;
-	Motor_NUM(UMI_SPEED_INITIAL*UMI_PRESCALER,mcu_data);
 	if(Motor_SetParam(addr,mcu_data)!=0){return 1;}
 	//最大速度
+	param = MMtoPULSE(UMI_SPEED_MAX);
+	Motor_NUM(param,mcu_data);
 	mcu_data[1] = UMI1_SPEED_MAX;
-	mcu_data[2] = 0;
-	Motor_NUM(UMI_SPEED_MAX*UMI_PRESCALER,mcu_data);
 	if(Motor_SetParam(addr,mcu_data)!=0){return 1;}
 	//匀速速度
+	param = MMtoPULSE(UMI_SPEED_CONSTANT);
+	Motor_NUM(param,mcu_data);
 	mcu_data[1] = UMI1_SPEED_CONSTANT;
-	mcu_data[2] = 0;
-	Motor_NUM(UMI_SPEED_CONSTANT*UMI_PRESCALER,mcu_data);
 	if(Motor_SetParam(addr,mcu_data)!=0){return 1;}
 	//复位速度
+	param = MMtoPULSE(UMI_SPEED_RESET);
+	Motor_NUM(param,mcu_data);
 	mcu_data[1] = UMI1_SPEED_RESET;
-	mcu_data[2] = 0;
-	Motor_NUM(UMI_SPEED_RESET*UMI_PRESCALER,mcu_data);
 	if(Motor_SetParam(addr,mcu_data)!=0){return 1;}
 	//加速度
+	param = MMtoPULSE(UMI_SPEED_ACC);
+	Motor_NUM(param,mcu_data);
 	mcu_data[1] = UMI1_SPEED_ACC;
-	mcu_data[2] = 0;
-	Motor_NUM(UMI_SPEED_ACC*UMI_PRESCALER,mcu_data);
 	if(Motor_SetParam(addr,mcu_data)!=0){return 1;}
 	//复位限制步数
+	Motor_NUM(UMI_RESET_STEP,mcu_data);
 	mcu_data[1] = UMI1_RESET_STEP;
-	mcu_data[2] = 0;
-	Motor_NUM(UMI_RESET_STEP*UMI_PRESCALER,mcu_data);
 	if(Motor_SetParam(addr,mcu_data)!=0){return 1;}
 	//是否超过光开关
 	mcu_data[1] = UMI1_OVERLIGHT;
@@ -212,6 +238,10 @@ int8_t Init_Motor(uint8_t addr)
 	mcu_data[1] = UMI1_PRESCALER;
 	mcu_data[2] = UMI_PRESCALER;
 	if(Motor_SetParam(addr,mcu_data)!=0){return 1;}
+	//电机圈数
+	mcu_data[1] = UMI1_ROLLLENGTH;
+	Motor_NUM(UMI_ROLLLENGTH,mcu_data);
+	if(Motor_SetParam(addr, mcu_data)!=0){return 1;}
 	//软件使能
 	mcu_data[1] = UMI1_SOFT_EN;
 	mcu_data[2] = UMI_SOFT_EN;
@@ -283,7 +313,7 @@ int8_t Motor_Reset(uint8_t addr)
 	uint8_t err_cnt = 0;
 	while(Motor_CheckLight(addr)!=UM_LIGHT_COVERED)
 	{
-		retval = Motor_SendCmd(addr, MOTOR_MODE_CONSTANT,-200);
+		retval = Motor_SendCmd(addr, MOTOR_MODE_CONSTANT,-20);
 		if(retval!=0)
 		{//异常
 			return retval;
