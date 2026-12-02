@@ -28,7 +28,7 @@ int8_t sign_load = 0;
 /*  现在的装载情况，用于限位电机通知机械手  */
 //由限位电机置位，机械手复位
 //0->限位电机XY未准备好 1->当前位置就绪，机械手可以运行
-int8_t sign_load_motorXY; //限位电机XY是否运行到指定位置 0->还没到位 1->准备就绪
+int8_t sign_load_motorXY = 0; //限位电机XY是否运行到指定位置 0->还没到位 1->准备就绪
 
 /**
   * @brief  指示灯(Heart)线程
@@ -164,7 +164,7 @@ void Task_MotorX(void* pvParameters)
 {
     //复位
     while(sign_run!=1){vTaskDelay(pdMS_TO_TICKS(50));}
-    if(Motor_Reset(UM_ADDRX)!=0){sign_run=4;}
+    if(Motor_Reset(UM_ADDRX,UM_DIRX,0)!=0){sign_run=4;}
     //电机同步
     sign_load_motorX = 1;
     while(sign_load_motorY!=1)
@@ -181,7 +181,7 @@ void Task_MotorX(void* pvParameters)
             continue;
         }
         //移动到点1
-        if(Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, UM_X[0])!=0)
+        if(Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, UM_DIRX*UM_X[0])!=0)
         {
             sign_run=4;
             continue;
@@ -201,7 +201,7 @@ void Task_MotorX(void* pvParameters)
                 vTaskDelay(pdMS_TO_TICKS(50));
             }
             sign_load_motorXY = 0;
-            if(Motor_SendCmd(UM_ADDRX,MOTOR_MODE_CONSTANT,UM_X[i-1]-UM_X[i-2])!=0)
+            if(Motor_SendCmd(UM_ADDRX,MOTOR_MODE_CONSTANT,(UM_X[i-1]-UM_X[i-2])*UM_DIRX)!=0)
             {//电机通信异常
                 sign_run = 4;
                 break;
@@ -218,7 +218,7 @@ void Task_MotorX(void* pvParameters)
         {
             vTaskDelay(pdMS_TO_TICKS(50));
         }
-        if(Motor_Reset(UM_ADDRX)!=0){sign_run=4;}
+        if(Motor_Reset(UM_ADDRX,UM_DIRX,1)!=0){sign_run=4;}
         //两个电机同步
         sign_load_motorX = 1;
         while(sign_load_motorY!=1)
@@ -235,7 +235,7 @@ void Task_MotorY(void* pvParameters)
 {
     //复位
     while(sign_run!=1){vTaskDelay(pdMS_TO_TICKS(50));}
-    if(Motor_Reset(UM_ADDRY)!=0){sign_run=4;}
+    if(Motor_Reset(UM_ADDRY,UM_DIRY,0)!=0){sign_run=4;}
     //电机同步
     sign_load_motorY = 1;
     while(sign_load_motorX!=1)
@@ -252,7 +252,7 @@ void Task_MotorY(void* pvParameters)
             continue;
         }
         //移动到点1
-        if(Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, UM_Y[0])!=0)
+        if(Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, (UM_Y[0])*UM_DIRY)!=0)
         {
             sign_run=4;
             continue;
@@ -267,7 +267,7 @@ void Task_MotorY(void* pvParameters)
                 vTaskDelay(pdMS_TO_TICKS(50));
             }
             sign_load_motorXY = 0;
-            if(Motor_SendCmd(UM_ADDRY,MOTOR_MODE_CONSTANT,UM_Y[i-1]-UM_Y[i-2])!=0)
+            if(Motor_SendCmd(UM_ADDRY,MOTOR_MODE_CONSTANT,(UM_Y[i-1]-UM_Y[i-2])*UM_DIRY)!=0)
             {
                 sign_run=4;
                 break;
@@ -280,7 +280,7 @@ void Task_MotorY(void* pvParameters)
             vTaskDelay(pdMS_TO_TICKS(50));
         }
         //复位
-        if(Motor_Reset(UM_ADDRY)!=0){sign_run=4;}
+        if(Motor_Reset(UM_ADDRY,UM_DIRY,1)!=0){sign_run=4;}
         //电机同步
         sign_load_motorY = 1;
         while(sign_load_motorX!=1)

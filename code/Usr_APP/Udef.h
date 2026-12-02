@@ -11,7 +11,7 @@
 /*  串口指示输入信号  */
 extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
 /*  报错间隔  */
-#define UD_ERR_ReCheck     40 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
+#define UD_ERR_ReCheck     20 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
 
 /*
  *       线程间的信号量
@@ -30,8 +30,10 @@ extern int8_t sign_jxs_state;    //机械手状态 0正常
  *       地址
  */
 /*  电机  */
-#define UM_ADDRX        0x03  //限位电机XY的CAN地址
-#define UM_ADDRY        0x01
+#define UM_ADDRY        0x03  //限位电机XY的CAN地址
+#define UM_ADDRX        0x05
+#define UM_DIRX         1     //方向修正
+#define UM_DIRY         -1
 /*  机械手  */
 #define UH_ADDR         0x56     //与机械手电路板交互的CAN地址
 
@@ -62,11 +64,12 @@ extern int16_t UM_Y[];
 //驱动指令表没写单位，默认使用mm了
 #define UMI_SPEED_INITIAL     10 	//初速度 
 #define UMI_SPEED_MAX         100	//最大速度	
-#define UMI_SPEED_CONSTANT    20 	//匀速
+#define UMI_SPEED_CONSTANT    25 	//匀速
 #define UMI_SPEED_RESET		   20 	//复位速度
 #define UMI_SPEED_ACC		   10 	//加速度
 #define UMI_RESET_STEP		   600	//复位限制步数
-#define UMI_OVERLIGHT		   0		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
+#define UM_RESET_DLENGTH      5   //电机复位每次尝试的距离
+#define UMI_OVERLIGHT		   2		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
 #define UMI_PRESCALER		   2		//电机细分
 #define UMI_STEPLENGTH        48    //um，即*0.001mm，电机步距
 #define UMI_STEP_ANGLE        18    //*0.1°，即1.8°，步距角

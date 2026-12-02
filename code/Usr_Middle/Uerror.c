@@ -49,7 +49,7 @@ void Err_Belt(void)
 void Err_MotorXY(void)
 {
     char err_motor_dir = (err_motor_addr==UM_ADDRX)?'X':'Y';
-    U_Printf("异常电机方向: %c \r\n",err_motor_dir);
+    U_Printf("异常电机方向: %c [地址0x%h] \r\n",err_motor_dir,err_motor_addr);
     switch(sign_motor_state)
     {
     case 0:U_Printf("当前无执行内容，通常不会报错 \r\n");break;

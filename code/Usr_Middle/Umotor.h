@@ -14,6 +14,6 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t length_mm);
 //检查光电管状态
 int8_t Motor_CheckLight(uint8_t addr);
 //电机复位
-int8_t Motor_Reset(uint8_t addr);
+int8_t Motor_Reset(uint8_t addr,int8_t dir,uint8_t first_time);
 
 #endif

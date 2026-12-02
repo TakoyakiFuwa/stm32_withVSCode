@@ -19,4 +19,7 @@ void Task_Error(void* pvParameters);
 //测试线程
 void Task_Test(void *pvParameters);
 
+//调试用
+extern int8_t sign_load_motorXY;
+
 #endif

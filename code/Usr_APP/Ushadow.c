@@ -60,16 +60,16 @@ void Start_Task(void* pvParameters)
     //信号输入
     xTaskCreate(Task_Input,"Input",32,NULL,tskIDLE_PRIORITY+4,NULL);
     //传送带1/2流程
-    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
-    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
+//    xTaskCreate(Task_Belt1,"Belt1",128,NULL,tskIDLE_PRIORITY+3,NULL);
+//    xTaskCreate(Task_Belt2,"Belt2",128,NULL,tskIDLE_PRIORITY+3,NULL);
     //电机X/Y流程
     if(Init_Motor(UM_ADDRX)!=0){sign_run=4;}
-    vTaskDelay(pdMS_TO_TICKS(50));
+    vTaskDelay(pdMS_TO_TICKS(100));
     if(Init_Motor(UM_ADDRY)!=0){sign_run=4;}
-    vTaskDelay(pdMS_TO_TICKS(50));
+    vTaskDelay(pdMS_TO_TICKS(100));
     xTaskCreate(Task_MotorX,"MotorX",128,NULL,tskIDLE_PRIORITY+3,NULL);
     xTaskCreate(Task_MotorY,"MotorY",128,NULL,tskIDLE_PRIORITY+3,NULL);
-    xTaskCreate(Task_JXS,"JXS",64,NULL,tskIDLE_PRIORITY+1,NULL);
+//    xTaskCreate(Task_JXS,"JXS",64,NULL,tskIDLE_PRIORITY+1,NULL);
     
     //删除自身线程
     vTaskDelete(NULL);
@@ -140,35 +140,37 @@ void Task_Cmd(void* pvParameters)
                 sign_run = 2;
             }
         }
-        else if(COMMAND("FOR"))
+        else if(COMMAND("FX"))
         {
-            U_Printf("所有电机前进100mm \r\n");
-            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, 100);
-            Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, 100);
+            U_Printf("X电机前进20mm \r\n");
+            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, 20*UM_DIRX);
         }
-        else if(COMMAND("BACK"))
+        else if(COMMAND("BX"))
         {
-            U_Printf("所有电机后退100mm \r\n");
-            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, -100);
-            Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, -100);
+            U_Printf("X电机后退20mm \r\n");
+            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_CONSTANT, -20*UM_DIRX);
+        }
+        else if(COMMAND("FY"))
+        {
+            U_Printf("Y电机前进20mm \r\n");
+            Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, 20*UM_DIRY);
+        }
+        else if(COMMAND("BY"))
+        {
+            U_Printf("Y电机后退20mm \r\n");
+            Motor_SendCmd(UM_ADDRY, MOTOR_MODE_CONSTANT, -20*UM_DIRY);
         }
         //传送带1（必须放在"电机调试MOTOR1"之前：COMMAND()是前缀匹配，
         //否则输入MOTOR1_ON会被COMMAND("MOTOR1")先吃掉，变成让X轴走2000步）
         else if(COMMAND("MOTOR1_ON")){U_Printf("MOTOR1_ON \r\n");UD_BELT1_SET(UD_ON);}
         else if(COMMAND("MOTOR1_OFF")){U_Printf("MOTOR1_OFF \r\n");UD_BELT1_SET(UD_OFF);}
-        else if(COMMAND("MOTOR1"))
+        else if(COMMAND("CHECK_LIGHTX"))
         {
-            U_Printf("控制电机前进 \r\n");
-            Motor_SendCmd(UM_ADDRX,MOTOR_MODE_ACC, 200);
+            U_Printf("检查X电机光电管状态为：[%d] \r\n",Motor_CheckLight(UM_ADDRX));
         }
-        else if(COMMAND("MOTOR0"))
+        else if(COMMAND("CHECK_LIGHTY"))
         {
-            U_Printf("控制电机后退 \r\n");
-            Motor_SendCmd(UM_ADDRX, MOTOR_MODE_ACC, -200);
-        }
-        else if(COMMAND("CHECK_LIGHT"))
-        {
-            U_Printf("检查电机光电管状态为：[%d] \r\n",Motor_CheckLight(UM_ADDRX));
+            U_Printf("检查Y电机光电管状态为：[%d] \r\n",Motor_CheckLight(UM_ADDRY));
         }
         else if(COMMAND("LOAD"))
         {
@@ -182,9 +184,38 @@ void Task_Cmd(void* pvParameters)
             //  2~6 -> 第1~5个位置装料完成   7 -> 六个位置全部装完
             //  传送带线程被注释掉时，靠这条指令才能让XY走完一轮，正式联调时删掉
             //  0/1 -> 2 开始新一轮；2~6 逐级推进；7 按一次回到 2 重新跑一轮
-            if(sign_load>=7||sign_load<2){sign_load = 2;}
+            if(sign_load>=7||sign_load<1){sign_load = 1;}
             else{sign_load++;}
             U_Printf("当前sign_load=[%d] \r\n",sign_load);
+        }
+        else if(COMMAND("AUTO"))
+        {
+            U_Printf("限位电机自动运行 \r\n");
+            sign_run = 1;   //按下开始按钮
+            sign_load = 1;  //传送带就位
+            while(sign_run==1)
+            {
+                //关于sign_load与sign_load_motorXY是模拟机械手线程的交互
+                while(sign_load_motorXY!=1)
+                {
+                    vTaskDelay(pdMS_TO_TICKS(50));
+                }
+                sign_load_motorXY = 0;
+                vTaskDelay(pdMS_TO_TICKS(800));//这个延时模拟机械手扔下吸管的停顿时间
+                sign_load++;
+                if(sign_load>=7||sign_load==1)
+                {
+                    //当sign_load==7时，传送带运动，结束时会将sign_load=1
+                    vTaskDelay(pdMS_TO_TICKS(500));//模拟传送带运动时间
+                    sign_load = 1;
+                    //此时机械手会对限位电机进行判断等待
+                    while(sign_load_motorXY!=1){vTaskDelay(pdMS_TO_TICKS(50));}
+                    //限位电机到位后 sign_load_motorXY==1 ,机械手扔下吸管，并增加sign_load到"2"，指示限位电机到2号位置
+                    vTaskDelay(pdMS_TO_TICKS(800));//这里仿真机械手扔下吸管的停顿时间
+                }
+                //串口提示
+                U_Printf("当前sign_load=[%d] \r\n",sign_load);
+            }
         }
         else if(COMMAND("FLASH_IN"))
         {

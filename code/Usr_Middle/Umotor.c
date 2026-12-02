@@ -100,9 +100,9 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t length_mm)
 	while(CAN_ListenID(addr, motor_data)==0)
 	{
 		//失联判断
-		vTaskDelay(pdMS_TO_TICKS(20));
+		vTaskDelay(pdMS_TO_TICKS(10));
 		err_cnt++;
-		if(err_cnt>UM_TIMEOUT*50)
+		if(err_cnt>UM_TIMEOUT*100)
 		{
 			U_Printf("Motor_SendCmd:电机失联 \r\n");
 			sign_motor_state = 1;
@@ -123,9 +123,9 @@ int8_t Motor_SendCmd(uint8_t addr,int8_t motor_mode_xx,int16_t length_mm)
 	while(CAN_ListenID(addr, motor_data)==0)
 	{
 		//失联判断
-		vTaskDelay(pdMS_TO_TICKS(20));
+		vTaskDelay(pdMS_TO_TICKS(10));
 		err_cnt++;
-		if(err_cnt>UM_TIMEOUT*50)
+		if(err_cnt>UM_TIMEOUT*100)
 		{
 			U_Printf("Motor_SendCmd:电机失联 \r\n");
 			sign_motor_state = 1;
@@ -165,7 +165,7 @@ static int8_t Motor_SetParam(uint8_t addr,uint8_t* mcu_data)
 	//等待返回
 	while(CAN_ListenID(addr, motor_data)==0)
 	{//做失联判断
-		vTaskDelay(pdMS_TO_TICKS(20));
+		vTaskDelay(pdMS_TO_TICKS(50));
 		err_cnt++;
 		if(err_cnt>UM_TIMEOUT*5)
 		{		
@@ -182,6 +182,11 @@ static int8_t Motor_SetParam(uint8_t addr,uint8_t* mcu_data)
 		sign_motor_state = 2;
 		err_motor_addr = addr;
 		return 2;//电机报错
+	}
+	//TX_BUFF清零
+	for(int i=1;i<8;i++)
+	{
+		mcu_data[i] = 0;
 	}
 //	sign_motor_state = 0;
 	return 0;//正常退出
@@ -201,6 +206,9 @@ int8_t Init_Motor(uint8_t addr)
 	//发送空位
 	mcu_data[1] = 0xFF;
 	CAN_Send8byte(addr, 8, mcu_data);
+	vTaskDelay(pdMS_TO_TICKS(100));
+	CAN_Send8byte(addr, 8, mcu_data);
+	vTaskDelay(pdMS_TO_TICKS(100));
 	//初速度
 	param = MMtoPULSE(UMI_SPEED_INITIAL);
 	Motor_NUM(param,mcu_data);
@@ -293,9 +301,11 @@ int8_t Motor_CheckLight(uint8_t addr)
 }
 /**
   * @brief  电机复位
+  * @param  dir 方向修正参数 
+  * @param  use_XY 是否使用UM_X[]和UM_Y[]作为复位参考，0->否 1->是
   * @retval 0->正常运行 其他->来自Motor_SendCmd的通信异常
   */
-int8_t Motor_Reset(uint8_t addr)
+int8_t Motor_Reset(uint8_t addr,int8_t dir,uint8_t first_time)
 {
 	//已到达位置
 	if(Motor_CheckLight(addr)==UM_LIGHT_COVERED)
@@ -303,26 +313,34 @@ int8_t Motor_Reset(uint8_t addr)
 		return 0;
 	}
 	uint16_t step = (addr==UM_ADDRX)?UM_X[5]:UM_Y[5];
-	step+=200;
 	//这里有光电管限位，只要尽量大就可以
-	int8_t retval = Motor_SendCmd(addr, MOTOR_MODE_ACC,-step);
-	if(retval!=0)
-	{//异常
-		return retval;
+	//光电管限制不了
+	int8_t retval = 0;
+	if(first_time==1)
+	{
+		retval = Motor_SendCmd(addr, MOTOR_MODE_CONSTANT,-step*dir);
+		if(retval!=0)
+		{//异常
+			return retval;
+		}
 	}
 	uint8_t err_cnt = 0;
 	while(Motor_CheckLight(addr)!=UM_LIGHT_COVERED)
 	{
-		retval = Motor_SendCmd(addr, MOTOR_MODE_CONSTANT,-20);
+		retval = Motor_SendCmd(addr, MOTOR_MODE_CONSTANT,-UM_RESET_DLENGTH*dir);
 		if(retval!=0)
 		{//异常
 			return retval;
 		}	
-		if(err_cnt++>=10)
+		if(err_cnt++>=100)
 		{
 			sign_motor_state = 3;
 			err_motor_addr = addr;
 			return 3;
+		}
+		while(sign_run!=1)
+		{
+			vTaskDelay(pdMS_TO_TICKS(50));
 		}
 	}
 	return retval;

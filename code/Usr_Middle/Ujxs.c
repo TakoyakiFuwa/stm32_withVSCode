@@ -48,7 +48,7 @@ int8_t JXS_Set(int8_t index,int8_t VA_XX)
     CAN_Send8byte(UH_ADDR, 8, data);
     //等待返回值
     uint8_t jxs_data[8];
-    uint8_t err_cnt = 0;
+    uint16_t err_cnt = 0;
     while(CAN_ListenID(UH_ADDR,jxs_data)!=1)
     {
         if(err_cnt++>=300)
