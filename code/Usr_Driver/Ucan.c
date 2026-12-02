@@ -259,13 +259,17 @@ int8_t CAN_Receive8byte(uint32_t* can_id,uint8_t *data_8bt)
 int8_t CAN_ListenID(uint32_t addr,uint8_t* buff)
 {
     uint8_t canid = 0;
-    switch(addr)
-    {
-        case UM_ADDRX:canid=CANID_MOTOR1;break;
-        case UM_ADDRY:canid=CANID_MOTOR2;break;
-        case UH_ADDR:canid=CANID_JXS;break;
-        default:canid=CANID_OTHER;break;
-    }
+//    switch(addr)
+//    {
+//        case UM_ADDRX:canid=CANID_MOTOR1;break;
+//        case UM_ADDRY:canid=CANID_MOTOR2;break;
+//        case UH_ADDR:canid=CANID_JXS;break;
+//        default:canid=CANID_OTHER;break;
+//    }
+    if(addr==UM_ADDRX){canid=CANID_MOTOR1;}
+    else if(addr==UM_ADDRY){canid=CANID_MOTOR2;}
+    else if(addr==UH_ADDR){canid=CANID_JXS;}
+    else{canid=CANID_OTHER;}
     if(can_buff[canid][8]==1)
     {
         for(int i=0;i<8;i++)

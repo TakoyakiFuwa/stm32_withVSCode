@@ -54,6 +54,7 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ./Usr_Middle/Uscreen.c
     ./Usr_Middle/UMotor.c
     ./Usr_Middle/Ujxs.c
+    ./Usr_Middle/Uparam.c
     ./Usr_Driver/Ucan.c
     ./Usr_Driver/Uinput.c
     ./Usr_Driver/Uflash.c

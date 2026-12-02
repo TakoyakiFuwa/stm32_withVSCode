@@ -298,6 +298,10 @@ void Task_JXS(void* pvParameters)
     while(1)
     {
         vTaskDelay(pdMS_TO_TICKS(50));
+#ifdef DEBUG
+        vTaskDelay(pdMS_TO_TICKS(500));
+        sign_load = 1;
+#endif
         //等待传送带完成
         while(sign_load!=1||sign_run!=1)//等待限位电机XY、传送带完成
         {
@@ -314,6 +318,9 @@ void Task_JXS(void* pvParameters)
             sign_load_motorXY = 0;
             //等待机械手到位
             uint8_t jxs_sign = UH_SIGN-1;
+#ifdef DEBUG
+            jxs_sign = UH_SIGN;
+#endif
             while(sign_run!=1||jxs_sign!=UH_SIGN)
             {
                 if(JXS_Get(&jxs_sign)!=0)
@@ -322,6 +329,12 @@ void Task_JXS(void* pvParameters)
                 }
                 vTaskDelay(pdMS_TO_TICKS(50));
             }
+#ifdef DEBUG
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            sign_load++;
+            U_Printf("Task_JXS:正在以DEBUG模式运行！sign_load[%d] \r\n",sign_load);
+            continue;
+#endif
             //控制吸管下落
             if(JXS_Set(UH_INDEX, VA_ON)!=0)
             {//机械手异常

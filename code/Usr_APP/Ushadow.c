@@ -17,6 +17,7 @@
 #include "Uprintf.h"
 #include "Umotor.h"
 #include "Ujxs.h"
+#include "Uparam.h"
 /*  具体操作函数  */
 #include "Ufunc.h"
 
@@ -27,8 +28,10 @@ void USR_Init(void)
 {
     //串口 RX
     U_RxStart();
-    //掉电参数区Flash初始化（把参数页读入RAM缓存）
+    //掉电参数区Flash初始化
     Init_UFlash();
+    //参数读出
+    UP_Flash_ReadOut();
     //输出用的电平初始化
     Init_Output();
     //电机(CAN)发送初始化参数
@@ -69,7 +72,7 @@ void Start_Task(void* pvParameters)
     vTaskDelay(pdMS_TO_TICKS(100));
     xTaskCreate(Task_MotorX,"MotorX",128,NULL,tskIDLE_PRIORITY+3,NULL);
     xTaskCreate(Task_MotorY,"MotorY",128,NULL,tskIDLE_PRIORITY+3,NULL);
-//    xTaskCreate(Task_JXS,"JXS",64,NULL,tskIDLE_PRIORITY+1,NULL);
+    xTaskCreate(Task_JXS,"JXS",64,NULL,tskIDLE_PRIORITY+1,NULL);
     
     //删除自身线程
     vTaskDelete(NULL);
@@ -110,20 +113,6 @@ void Task_Cmd(void* pvParameters)
             U_Printf("stm32将于1s后重启 \r\n");
             vTaskDelay(pdMS_TO_TICKS(1000));
             HAL_NVIC_SystemReset();
-        }
-        //开关串口输出测试
-        else if(COMMAND("TASK_TEST"))
-        {
-            if(signtask_test==1)
-            {
-                signtask_test = 0;
-                U_Printf("已关闭串口输出信号量(不包含串口日志) \r\n");
-            }
-            else
-            {
-                signtask_test = 1;
-                U_Printf("已启用串口输出信号量 \r\n");
-            }
         }
         //重置运行状态
         else if(COMMAND("RUN"))
@@ -210,23 +199,14 @@ void Task_Cmd(void* pvParameters)
                     sign_load = 1;
                     //此时机械手会对限位电机进行判断等待
                     while(sign_load_motorXY!=1){vTaskDelay(pdMS_TO_TICKS(50));}
+                    sign_load_motorXY = 0;
                     //限位电机到位后 sign_load_motorXY==1 ,机械手扔下吸管，并增加sign_load到"2"，指示限位电机到2号位置
                     vTaskDelay(pdMS_TO_TICKS(800));//这里仿真机械手扔下吸管的停顿时间
+                    sign_load++;
                 }
                 //串口提示
                 U_Printf("当前sign_load=[%d] \r\n",sign_load);
             }
-        }
-        else if(COMMAND("FLASH_IN"))
-        {
-            UFlash_Write(0, 0x1234);
-            UFlash_Write(1, 0xABCD);
-            UFlash_Write(20, 0x8899);
-            U_Printf("FLASH写入完成 \r\n");
-        }
-        else if(COMMAND("FLASH_OUT"))
-        {
-            U_Printf("FLASH读出:[%h]、[%h]、[%h]",UFlash_Read(0),UFlash_Read(1),UFlash_Read(20));
         }
         //传送带气缸
         else if(COMMAND("CYL11_ON")){U_Printf("CYL11_ON \r\n");UD_B1_SetCYL1(UD_ON);}

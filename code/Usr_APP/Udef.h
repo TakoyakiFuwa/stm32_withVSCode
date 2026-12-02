@@ -5,13 +5,14 @@
 /*
  *       功能控制
  */
-
+/*  Debug  */
+#define DEBUG              1
 /*  串口输出log  */
 #define UD_Serial_LOG      1
 /*  串口指示输入信号  */
-extern int8_t signtask_test;     //仅控制Input信号通过串口LOG
+#define signtask_test      0     //将电路板接收到的输入信号都通过串口打印出来
 /*  报错间隔  */
-#define UD_ERR_ReCheck     20 //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
+extern uint8_t UD_ERR_ReCheck;    //s，每隔UD_ERR_ReCheck(s)重发一次错误报告
 
 /*
  *       线程间的信号量
@@ -30,21 +31,21 @@ extern int8_t sign_jxs_state;    //机械手状态 0正常
  *       地址
  */
 /*  电机  */
-#define UM_ADDRY        0x03  //限位电机XY的CAN地址
-#define UM_ADDRX        0x05
-#define UM_DIRX         1     //方向修正
-#define UM_DIRY         -1
+extern uint32_t UM_ADDRY;     //限位电机XY的CAN地址
+extern uint32_t UM_ADDRX;        
+extern int8_t UM_DIRX;        //方向修正
+extern int8_t UM_DIRY;    
 /*  机械手  */
-#define UH_ADDR         0x56     //与机械手电路板交互的CAN地址
+extern uint32_t UH_ADDR;      //与机械手电路板交互的CAN地址
 
 /*
  *       软件参数
  */
 /*  传送带  */
-#define Ub_Wait 	      50		//ms->只是while循环里的时间片等待，数值越小，响应越快，但对MCU的开销越大
-#define Ub_TimeOut	   1000	//*Ub_Wait ms ->超时
+#define Ub_Wait 	      10		//ms->只是while循环里的时间片等待，数值越小，响应越快，但对MCU的开销越大
+#define Ub_TimeOut	   5000	//*Ub_Wait ms ->超时
 #define Ub_Box		      1		//*10ms->等待盒子到达指定位置（盒子到传感器后的延时）
-#define Ub_ExitTimeOut	15	   //s(秒)->等待盒子退出工作区的时间，超时了报堵塞错误
+#define Ub_ExitTimeOut	25	   //s(秒)->等待盒子退出工作区的时间，超时了报堵塞错误
 #define Ub_CYL_TIMES	   2		//重复开关气缸的次数
 #define Ub_CYLOFFTIME	500	//重复开关气缸时，释放气缸的时间ms
 #define Ub_CYLONTIME	   500	//重复开关气缸时，启用气缸的时间ms
@@ -64,15 +65,15 @@ extern int16_t UM_Y[];
 //驱动指令表没写单位，默认使用mm了
 #define UMI_SPEED_INITIAL     10 	//初速度 
 #define UMI_SPEED_MAX         100	//最大速度	
-#define UMI_SPEED_CONSTANT    25 	//匀速
+extern uint16_t UMI_SPEED_CONSTANT; 	//匀速
 #define UMI_SPEED_RESET		   20 	//复位速度
 #define UMI_SPEED_ACC		   10 	//加速度
 #define UMI_RESET_STEP		   600	//复位限制步数
-#define UM_RESET_DLENGTH      5   //电机复位每次尝试的距离
+extern int16_t UM_RESET_DLENGTH;    //电机复位每次尝试的距离
 #define UMI_OVERLIGHT		   2		//限制是否超过光开关 0/1:复位限制  2运行超过光开关
-#define UMI_PRESCALER		   2		//电机细分
-#define UMI_STEPLENGTH        48    //um，即*0.001mm，电机步距
-#define UMI_STEP_ANGLE        18    //*0.1°，即1.8°，步距角
+extern int16_t UMI_PRESCALER; 		//电机细分
+extern int16_t UMI_STEPLENGTH;      //um，即*0.001mm，电机步距
+extern int16_t UMI_STEP_ANGLE;      //*0.1°，即1.8°，步距角
 #define UMI_ROLLLENGTH        (((3600/UMI_STEP_ANGLE)*UMI_STEPLENGTH)/1000)   //电机圈距=(360/步距角)*步距,(mm)
 //#define UMI_GROUPADDR		   --		//组地址
 #define UMI_SOFT_EN			   1		//软件使能位	0-不使能，1-使能

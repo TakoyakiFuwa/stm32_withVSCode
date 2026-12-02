@@ -208,7 +208,7 @@ int8_t Init_Motor(uint8_t addr)
 	CAN_Send8byte(addr, 8, mcu_data);
 	vTaskDelay(pdMS_TO_TICKS(100));
 	CAN_Send8byte(addr, 8, mcu_data);
-	vTaskDelay(pdMS_TO_TICKS(100));
+	vTaskDelay(pdMS_TO_TICKS(200));
 	//初速度
 	param = MMtoPULSE(UMI_SPEED_INITIAL);
 	Motor_NUM(param,mcu_data);
