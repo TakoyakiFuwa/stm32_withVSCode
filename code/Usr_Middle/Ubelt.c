@@ -1,6 +1,7 @@
 #include "Ubelt.h"
 /*  OS库  */
 #include "FreeRTOS.h"
+#include "projdefs.h"
 #include "task.h"
 /*  底层驱动库  */
 #include "Udef.h"
@@ -40,6 +41,15 @@
   */
 int8_t Ubelt1_In(void)
 {
+	while(sign_run!=1)
+	{
+		vTaskDelay(pdMS_TO_TICKS(100));
+	}
+#ifdef DEBUG
+	vTaskDelay(pdMS_TO_TICKS(1000));
+	U_Printf("Ubelt1_IN:正以Debug模式运行，模拟盒子进入，返回正常运行值 \r\n");
+	return 0;
+#endif
 	//处理标志位
 	sign_belt1_state = 1;
 	uint16_t timeout = 0;
@@ -180,6 +190,11 @@ int8_t Ubelt1_Out(void)
 	{
 		vTaskDelay(pdMS_TO_TICKS(100));
 	}
+#ifdef DEBUG
+	vTaskDelay(pdMS_TO_TICKS(1000));
+	U_Printf("Ubelt1_Out:正以Debug模式运行，模拟盒子退出，返回正常运行值 \r\n");
+	return 0;
+#endif
 	sign_belt1_state = 1;
 	//释放限位气缸2、3、4，启用传送带
 	UD_B1_SetCYL2(UD_OFF);
@@ -235,6 +250,15 @@ int8_t Ubelt1_Out(void)
   */
 int8_t Ubelt2_In(void)
 {
+	while(sign_run!=1)
+	{
+		vTaskDelay(pdMS_TO_TICKS(100));
+	}
+#ifdef DEBUG
+	vTaskDelay(pdMS_TO_TICKS(800));
+	U_Printf("Ubelt2_In:正以Debug模式运行，模拟盒子进入，返回正常运行值 \r\n");
+	return 0;
+#endif
 	//处理标志位
 	sign_belt2_state = 1;
 	uint16_t timeout = 0;
@@ -352,6 +376,15 @@ int8_t Ubelt2_In(void)
   */
 int8_t Ubelt2_Out(void)
 {
+	while(sign_run!=1)
+	{
+		vTaskDelay(pdMS_TO_TICKS(100));
+	}
+#ifdef DEBUG
+	vTaskDelay(pdMS_TO_TICKS(800));
+	U_Printf("Ubelt2_Out:正以Debug模式运行，模拟盒子退出，返回正常运行值 \r\n");
+	return 0;
+#endif
 	sign_belt2_state = 1;
 	//释放限位气缸2、3、4，启用传送带
 	UD_B2_SetCYL2(UD_OFF);

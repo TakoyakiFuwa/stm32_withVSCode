@@ -53,7 +53,7 @@ void Task_Run(void* pvParameters)
   *				sign_load标志置0，调用Ubelt_Out，退出盒子
   *				调用Ubelt_In，进行新的循环
   */
-int8_t sign_load_belt1 = 0;
+int8_t sign_load_belt1 = 0;     //同步用的信号量 0->未完成当前动作 1->完成IN 2->完成OUT
 int8_t sign_load_belt2 = 0;
 void Task_Belt1(void* pvParameters)
 {
@@ -98,6 +98,13 @@ void Task_Belt1(void* pvParameters)
     		{sign_run = 3;}
 			continue;
 		}
+        //传送带同步
+        sign_load_belt1 = 2;
+        while(sign_load_belt2!=2)
+        {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+        sign_load_belt2 = 0;
     }
 }
 /**
@@ -151,6 +158,13 @@ void Task_Belt2(void* pvParameters)
     		{sign_run = 3;}
 			continue;
 		}
+        //传送带同步
+        sign_load_belt2 = 2;
+        while(sign_load_belt1!=2)
+        {
+            vTaskDelay(pdMS_TO_TICKS(50));
+        }
+        sign_load_belt1 = 0;
     }
 }
 
@@ -298,10 +312,6 @@ void Task_JXS(void* pvParameters)
     while(1)
     {
         vTaskDelay(pdMS_TO_TICKS(50));
-#ifdef DEBUG
-        vTaskDelay(pdMS_TO_TICKS(500));
-        sign_load = 1;
-#endif
         //等待传送带完成
         while(sign_load!=1||sign_run!=1)//等待限位电机XY、传送带完成
         {
@@ -331,8 +341,8 @@ void Task_JXS(void* pvParameters)
             }
 #ifdef DEBUG
             vTaskDelay(pdMS_TO_TICKS(1000));
-            sign_load++;
             U_Printf("Task_JXS:正在以DEBUG模式运行！sign_load[%d] \r\n",sign_load);
+            sign_load++;
             continue;
 #endif
             //控制吸管下落
